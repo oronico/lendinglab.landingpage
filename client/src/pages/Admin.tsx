@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -171,16 +172,21 @@ export default function Admin() {
             <CardTitle className="font-display">Admin Dashboard</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-key">Admin key</Label>
               <Input
+                id="admin-key"
                 type="password"
+                autoComplete="current-password"
+                aria-invalid={loginError ? true : undefined}
+                aria-describedby={loginError ? "admin-key-error" : undefined}
                 placeholder="Enter admin key"
                 value={loginInput}
                 onChange={e => setLoginInput(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleLogin()}
                 data-testid="input-admin-key"
               />
-              {loginError && <p className="text-xs text-destructive mt-1">{loginError}</p>}
+              {loginError && <p id="admin-key-error" className="text-xs text-destructive mt-1">{loginError}</p>}
             </div>
             <Button className="w-full bg-primary" onClick={handleLogin} data-testid="button-admin-login">
               Sign In

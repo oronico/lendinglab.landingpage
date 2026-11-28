@@ -441,16 +441,16 @@ export default function PreQual() {
                   <div className="space-y-4 text-left">
                     <div>
                       <Label htmlFor="wl-school">School name *</Label>
-                      <Input id="wl-school" data-testid="input-waitlist-school" value={waitlistSchool} onChange={e => setWaitlistSchool(e.target.value)} placeholder="Your school's name" />
+                      <Input id="wl-school" autoComplete="organization" data-testid="input-waitlist-school" value={waitlistSchool} onChange={e => setWaitlistSchool(e.target.value)} placeholder="Your school's name" />
                     </div>
                     <div>
                       <Label htmlFor="wl-email">Email *</Label>
-                      <Input id="wl-email" data-testid="input-waitlist-email" type="email" value={waitlistEmail} onChange={e => setWaitlistEmail(e.target.value)} placeholder="you@school.org" />
+                      <Input id="wl-email" data-testid="input-waitlist-email" type="email" autoComplete="email" value={waitlistEmail} onChange={e => setWaitlistEmail(e.target.value)} placeholder="you@school.org" />
                     </div>
                     <div>
                       <Label htmlFor="wl-product">Interested in</Label>
                       <Select value={waitlistProduct} onValueChange={setWaitlistProduct}>
-                        <SelectTrigger data-testid="select-waitlist-product"><SelectValue placeholder="Select product" /></SelectTrigger>
+                        <SelectTrigger id="wl-product" data-testid="select-waitlist-product"><SelectValue placeholder="Select product" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="term_loan">Term Loan</SelectItem>
                           <SelectItem value="loc">Line of Credit</SelectItem>
@@ -463,7 +463,7 @@ export default function PreQual() {
                       <Label htmlFor="wl-hp">Leave blank</Label>
                       <Input id="wl-hp" value={waitlistHoneypot} onChange={e => setWaitlistHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
                     </div>
-                    {waitlistError && <p className="text-xs text-destructive">{waitlistError}</p>}
+                    {waitlistError && <p role="alert" className="text-xs text-destructive">{waitlistError}</p>}
                     <Button className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-12" data-testid="button-join-waitlist" onClick={handleWaitlistSubmit} disabled={submitWaitlist.isPending}>
                       {submitWaitlist.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                       Join Waitlist
@@ -511,12 +511,15 @@ export default function PreQual() {
                       <Label htmlFor="schoolName">School name *</Label>
                       <Input
                         id="schoolName"
+                        aria-invalid={errors.schoolName ? true : undefined}
+                        aria-describedby={errors.schoolName ? "schoolName-error" : undefined}
+                        autoComplete="organization"
                         data-testid="input-school-name"
                         value={form.schoolName}
                         onChange={e => update("schoolName", e.target.value)}
                         placeholder="Your school's legal name"
                       />
-                      {errors.schoolName && <p className="text-xs text-destructive mt-1">{errors.schoolName}</p>}
+                      {errors.schoolName && <p id="schoolName-error" className="text-xs text-destructive mt-1">{errors.schoolName}</p>}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -524,17 +527,21 @@ export default function PreQual() {
                         <Label htmlFor="state">State *</Label>
                         <div className="relative">
                           <select
+                            id="state"
+                            aria-invalid={errors.state ? true : undefined}
+                            aria-describedby={errors.state ? "state-error" : undefined}
+                            autoComplete="address-level1"
                             data-testid="select-state"
                             value={form.state}
                             onChange={(e) => update("state", e.target.value)}
-                            className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-base md:text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <option value="" disabled>Select state</option>
                             {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
                           </select>
                           <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
                         </div>
-                        {errors.state && <p className="text-xs text-destructive mt-1">{errors.state}</p>}
+                        {errors.state && <p id="state-error" className="text-xs text-destructive mt-1">{errors.state}</p>}
                       </div>
                       <div>
                         <Label htmlFor="yearsOperating">Years operating *</Label>
@@ -545,30 +552,32 @@ export default function PreQual() {
                             update("amountRequested", 0);
                           }
                         }}>
-                          <SelectTrigger data-testid="select-years"><SelectValue placeholder="Select" /></SelectTrigger>
+                          <SelectTrigger id="yearsOperating" aria-invalid={errors.yearsOperating ? true : undefined} aria-describedby={errors.yearsOperating ? "yearsOperating-error" : undefined} data-testid="select-years"><SelectValue placeholder="Select" /></SelectTrigger>
                           <SelectContent>
                             {YEARS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                           </SelectContent>
                         </Select>
-                        {errors.yearsOperating && <p className="text-xs text-destructive mt-1">{errors.yearsOperating}</p>}
+                        {errors.yearsOperating && <p id="yearsOperating-error" className="text-xs text-destructive mt-1">{errors.yearsOperating}</p>}
                       </div>
                     </div>
 
                     <div>
                       <Label htmlFor="entityType">Legal entity type *</Label>
                       <Select value={form.entityType} onValueChange={v => update("entityType", v)}>
-                        <SelectTrigger data-testid="select-entity"><SelectValue placeholder="Select entity type" /></SelectTrigger>
+                        <SelectTrigger id="entityType" aria-invalid={errors.entityType ? true : undefined} aria-describedby={errors.entityType ? "entityType-error" : undefined} data-testid="select-entity"><SelectValue placeholder="Select entity type" /></SelectTrigger>
                         <SelectContent>
                           {ENTITY_TYPES.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}
                         </SelectContent>
                       </Select>
-                      {errors.entityType && <p className="text-xs text-destructive mt-1">{errors.entityType}</p>}
+                      {errors.entityType && <p id="entityType-error" className="text-xs text-destructive mt-1">{errors.entityType}</p>}
                     </div>
 
                     <div>
                       <Label htmlFor="website">Website (optional)</Label>
                       <Input
                         id="website"
+                        type="url"
+                        autoComplete="url"
                         data-testid="input-website"
                         value={form.website}
                         onChange={e => update("website", e.target.value)}
@@ -588,8 +597,8 @@ export default function PreQual() {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Product type *</Label>
-                      <div className="grid gap-3 mt-2">
+                      <Label id="productType-label">Product type *</Label>
+                      <div role="radiogroup" aria-labelledby="productType-label" aria-invalid={errors.productType ? true : undefined} aria-describedby={errors.productType ? "productType-error" : undefined} className="grid gap-3 mt-2">
                         {PRODUCT_OPTIONS.map(opt => {
                           const isLocDisabled = opt.value === "loc" && form.yearsOperating === "0";
                           return (
@@ -610,6 +619,7 @@ export default function PreQual() {
                               value={opt.value}
                               checked={form.productType === opt.value}
                               disabled={isLocDisabled}
+                              aria-describedby={isLocDisabled ? `${opt.value}-requirement` : undefined}
                               onChange={() => {
                                 if (!isLocDisabled) {
                                   update("productType", opt.value);
@@ -626,43 +636,43 @@ export default function PreQual() {
                             <div className="flex flex-col">
                               <span className="font-medium text-sm">{opt.label}</span>
                               {isLocDisabled && (
-                                <span className="text-xs text-muted-foreground">Requires 12+ months operating history</span>
+                                <span id={`${opt.value}-requirement`} className="text-xs text-muted-foreground">Requires 12+ months operating history</span>
                               )}
                             </div>
                           </label>
                           );
                         })}
                       </div>
-                      {errors.productType && <p className="text-xs text-destructive mt-1">{errors.productType}</p>}
+                      {errors.productType && <p id="productType-error" className="text-xs text-destructive mt-1">{errors.productType}</p>}
                     </div>
 
                     {form.productType && (
                       <div>
-                        <Label>Amount requested *</Label>
+                        <Label htmlFor="amountRequested">Amount requested *</Label>
                         <Select value={form.amountRequested ? String(form.amountRequested) : ""} onValueChange={v => update("amountRequested", Number(v))}>
-                          <SelectTrigger data-testid="select-amount"><SelectValue placeholder="Select amount" /></SelectTrigger>
+                          <SelectTrigger id="amountRequested" aria-invalid={errors.amountRequested ? true : undefined} aria-describedby={errors.amountRequested ? "amountRequested-error" : undefined} data-testid="select-amount"><SelectValue placeholder="Select amount" /></SelectTrigger>
                           <SelectContent>
                             {amounts.map(a => (
                               <SelectItem key={a} value={String(a)}>${a.toLocaleString()}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
-                        {errors.amountRequested && <p className="text-xs text-destructive mt-1">{errors.amountRequested}</p>}
+                        {errors.amountRequested && <p id="amountRequested-error" className="text-xs text-destructive mt-1">{errors.amountRequested}</p>}
                       </div>
                     )}
 
                     {isTermOrYear0 && (
                       <div>
-                        <Label>Loan term *</Label>
+                        <Label htmlFor="termRequested">Loan term *</Label>
                         <Select value={String(form.termRequested)} onValueChange={v => update("termRequested", Number(v))}>
-                          <SelectTrigger data-testid="select-term"><SelectValue placeholder="Select term" /></SelectTrigger>
+                          <SelectTrigger id="termRequested" aria-invalid={errors.termRequested ? true : undefined} aria-describedby={errors.termRequested ? "termRequested-error" : undefined} data-testid="select-term"><SelectValue placeholder="Select term" /></SelectTrigger>
                           <SelectContent>
                             {RULES.TERM_YEARS.map(y => (
                               <SelectItem key={y} value={String(y)}>{y} years</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
-                        {errors.termRequested && <p className="text-xs text-destructive mt-1">{errors.termRequested}</p>}
+                        {errors.termRequested && <p id="termRequested-error" className="text-xs text-destructive mt-1">{errors.termRequested}</p>}
                       </div>
                     )}
                   </div>
@@ -746,30 +756,30 @@ export default function PreQual() {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Annual business revenue (tuition + fees) *</Label>
+                      <Label htmlFor="revenueRange">Annual business revenue (tuition + fees) *</Label>
                       <Select value={form.revenueRange} onValueChange={v => update("revenueRange", v)}>
-                        <SelectTrigger data-testid="select-revenue"><SelectValue placeholder="Select range" /></SelectTrigger>
+                        <SelectTrigger id="revenueRange" aria-invalid={errors.revenueRange ? true : undefined} aria-describedby={errors.revenueRange ? "revenueRange-error" : undefined} data-testid="select-revenue"><SelectValue placeholder="Select range" /></SelectTrigger>
                         <SelectContent>
                           {REVENUE_RANGES.map(r => (
                             <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      {errors.revenueRange && <p className="text-xs text-destructive mt-1">{errors.revenueRange}</p>}
+                      {errors.revenueRange && <p id="revenueRange-error" className="text-xs text-destructive mt-1">{errors.revenueRange}</p>}
                     </div>
 
                     <div>
-                      <Label>Personal credit score range *</Label>
+                      <Label htmlFor="creditRange">Personal credit score range *</Label>
                       <Select value={form.creditRange} onValueChange={v => update("creditRange", v)}>
-                        <SelectTrigger data-testid="select-credit"><SelectValue placeholder="Select range" /></SelectTrigger>
+                        <SelectTrigger id="creditRange" aria-invalid={errors.creditRange ? true : undefined} aria-describedby={errors.creditRange ? "creditRange-hint creditRange-error" : "creditRange-hint"} data-testid="select-credit"><SelectValue placeholder="Select range" /></SelectTrigger>
                         <SelectContent>
                           {CREDIT_RANGES.map(c => (
                             <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground mt-1">We do NOT pull your credit or collect your SSN.</p>
-                      {errors.creditRange && <p className="text-xs text-destructive mt-1">{errors.creditRange}</p>}
+                      <p id="creditRange-hint" className="text-xs text-muted-foreground mt-1">We do NOT pull your credit or collect your SSN.</p>
+                      {errors.creditRange && <p id="creditRange-error" className="text-xs text-destructive mt-1">{errors.creditRange}</p>}
                     </div>
                   </div>
                 </div>
@@ -787,18 +797,22 @@ export default function PreQual() {
                       <Label htmlFor="contactName">Full name *</Label>
                       <Input
                         id="contactName"
+                        aria-invalid={errors.contactName ? true : undefined}
+                        aria-describedby={errors.contactName ? "contactName-error" : undefined}
+                        autoComplete="name"
                         data-testid="input-contact-name"
                         value={form.contactName}
                         onChange={e => update("contactName", e.target.value)}
                         placeholder="First and last name"
                       />
-                      {errors.contactName && <p className="text-xs text-destructive mt-1">{errors.contactName}</p>}
+                      {errors.contactName && <p id="contactName-error" className="text-xs text-destructive mt-1">{errors.contactName}</p>}
                     </div>
 
                     <div>
                       <Label htmlFor="contactRole">Role (optional)</Label>
                       <Input
                         id="contactRole"
+                        autoComplete="organization-title"
                         data-testid="input-contact-role"
                         value={form.contactRole}
                         onChange={e => update("contactRole", e.target.value)}
@@ -810,26 +824,32 @@ export default function PreQual() {
                       <Label htmlFor="contactEmail">Email *</Label>
                       <Input
                         id="contactEmail"
+                        aria-invalid={errors.contactEmail ? true : undefined}
+                        aria-describedby={errors.contactEmail ? "contactEmail-error" : undefined}
                         data-testid="input-contact-email"
                         type="email"
+                        autoComplete="email"
                         value={form.contactEmail}
                         onChange={e => update("contactEmail", e.target.value)}
                         placeholder="you@yourschool.com"
                       />
-                      {errors.contactEmail && <p className="text-xs text-destructive mt-1">{errors.contactEmail}</p>}
+                      {errors.contactEmail && <p id="contactEmail-error" className="text-xs text-destructive mt-1">{errors.contactEmail}</p>}
                     </div>
 
                     <div>
                       <Label htmlFor="contactPhone">Phone *</Label>
                       <Input
                         id="contactPhone"
+                        aria-invalid={errors.contactPhone ? true : undefined}
+                        aria-describedby={errors.contactPhone ? "contactPhone-error" : undefined}
                         data-testid="input-contact-phone"
                         type="tel"
+                        autoComplete="tel"
                         value={form.contactPhone}
                         onChange={e => update("contactPhone", e.target.value)}
                         placeholder="(555) 123-4567"
                       />
-                      {errors.contactPhone && <p className="text-xs text-destructive mt-1">{errors.contactPhone}</p>}
+                      {errors.contactPhone && <p id="contactPhone-error" className="text-xs text-destructive mt-1">{errors.contactPhone}</p>}
                     </div>
 
                     <div className="sr-only" aria-hidden="true">

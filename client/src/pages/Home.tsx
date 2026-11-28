@@ -306,16 +306,16 @@ function PreLaunchLanding() {
                     <div className="space-y-3">
                       <div>
                         <Label htmlFor="pl-school" className="text-xs">School name *</Label>
-                        <Input id="pl-school" data-testid="input-prelaunch-school" value={schoolName} onChange={e => setSchoolName(e.target.value)} placeholder="Your school's name" className="h-9" />
+                        <Input id="pl-school" autoComplete="organization" data-testid="input-prelaunch-school" value={schoolName} onChange={e => setSchoolName(e.target.value)} placeholder="Your school's name" className="h-9" />
                       </div>
                       <div>
                         <Label htmlFor="pl-email" className="text-xs">Email *</Label>
-                        <Input id="pl-email" data-testid="input-prelaunch-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@school.org" className="h-9" />
+                        <Input id="pl-email" data-testid="input-prelaunch-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@school.org" className="h-9" />
                       </div>
                       <div>
                         <Label htmlFor="pl-product" className="text-xs">Interested in</Label>
                         <Select value={productInterest} onValueChange={setProductInterest}>
-                          <SelectTrigger data-testid="select-prelaunch-product" className="h-9"><SelectValue placeholder="Select product" /></SelectTrigger>
+                          <SelectTrigger id="pl-product" data-testid="select-prelaunch-product" className="h-9"><SelectValue placeholder="Select product" /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="term_loan">Term Loan</SelectItem>
                             <SelectItem value="loc">Line of Credit</SelectItem>
@@ -328,7 +328,7 @@ function PreLaunchLanding() {
                         <Label htmlFor="pl-hp">Leave blank</Label>
                         <Input id="pl-hp" value={honeypot} onChange={e => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
                       </div>
-                      {error && <p className="text-xs text-destructive">{error}</p>}
+                      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
                       <Button
                         className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-10"
                         data-testid="button-prelaunch-waitlist"

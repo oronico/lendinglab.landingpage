@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import { useLocation } from "wouter";
 import { track } from "@/lib/analytics";
 import { Header } from "@/components/layout/Header";
@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { RULES, type EligibilityResult } from "@shared/rules";
 import { CONTENT } from "@shared/content";
@@ -204,16 +205,26 @@ function evaluateEligibility(answers: EligibilityAnswers): EligibilityResult {
 
 interface QuestionProps {
   question: string;
+  fieldId?: string;
+  labelClassName?: string;
   children: React.ReactNode;
 }
 
-function Question({ question, children }: QuestionProps) {
+const QuestionLabelId = createContext<string | undefined>(undefined);
+
+function Question({ question, fieldId, labelClassName, children }: QuestionProps) {
+  const labelId = useId();
   return (
     <div className="space-y-3">
-      <Label className="text-sm font-semibold block">{question}</Label>
-      {children}
+      <Label id={labelId} htmlFor={fieldId} className={cn("text-sm font-semibold block", labelClassName)}>{question}</Label>
+      <QuestionLabelId.Provider value={labelId}>{children}</QuestionLabelId.Provider>
     </div>
   );
+}
+
+function QuestionRadioGroup(props: React.ComponentProps<typeof RadioGroup>) {
+  const labelId = useContext(QuestionLabelId);
+  return <RadioGroup aria-labelledby={labelId} {...props} />;
 }
 
 export default function Eligibility() {
@@ -234,13 +245,15 @@ export default function Eligibility() {
       isComplete: () => answers.state !== null && answers.schoolStage !== null && answers.productType !== null && answers.homeBased !== null,
       content: (
         <div className="space-y-6">
-          <Question question="What state is your school located in?">
+          <Question question="What state is your school located in?" fieldId="eligibility-state">
             <div className="relative">
               <select
-                data-testid="select-eligibility-state"
+                id="eligibility-state"
+                autoComplete="address-level1"
+                    data-testid="select-eligibility-state"
                 value={answers.state ?? ""}
                 onChange={(e) => update("state", e.target.value || null)}
-                className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-base md:text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="" disabled>Select state</option>
                 {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
@@ -258,7 +271,7 @@ export default function Eligibility() {
           </Question>
 
           <Question question="What stage is your school in?">
-            <RadioGroup
+            <QuestionRadioGroup
               value={answers.schoolStage ?? ""}
               onValueChange={(v) => {
                 update("schoolStage", v as "year0" | "operating");
@@ -283,11 +296,11 @@ export default function Eligibility() {
                   <p className="text-xs text-muted-foreground">Currently serving students</p>
                 </div>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           <Question question="What product are you interested in?">
-            <RadioGroup
+            <QuestionRadioGroup
               value={answers.productType ?? ""}
               onValueChange={(v) => update("productType", v as "term" | "loc")}
               className="flex flex-col gap-2"
@@ -317,11 +330,11 @@ export default function Eligibility() {
                   </p>
                 </div>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           <Question question="Is your school home-based?">
-            <RadioGroup
+            <QuestionRadioGroup
               value={answers.homeBased ?? ""}
               onValueChange={(v) => update("homeBased", v as YesNo)}
               className="flex gap-3"
@@ -335,7 +348,7 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="home-no" data-testid="radio-home-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
         </div>
       ),
@@ -361,7 +374,7 @@ export default function Eligibility() {
       content: (
         <div className="space-y-6">
           <Question question="Do you have a dedicated business bank account?">
-            <RadioGroup value={answers.businessBankAccount ?? ""} onValueChange={(v) => {
+            <QuestionRadioGroup value={answers.businessBankAccount ?? ""} onValueChange={(v) => {
               update("businessBankAccount", v as YesNo);
               if (v !== "yes") {
                 update("bankAccountLength", null);
@@ -379,18 +392,19 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="bank-no" data-testid="radio-bank-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           {answers.businessBankAccount === "yes" && (
             <>
-              <Question question="How long have you had your business bank account?">
+              <Question question="How long have you had your business bank account?" fieldId="eligibility-bank-account-length">
                 <div className="relative">
                   <select
+                    id="eligibility-bank-account-length"
                     data-testid="select-bank-account-length"
                     value={answers.bankAccountLength ?? ""}
                     onChange={(e) => update("bankAccountLength", e.target.value || null)}
-                    className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-base md:text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="" disabled>Select duration</option>
                     <option value="less1">Less than 1 year</option>
@@ -404,7 +418,7 @@ export default function Eligibility() {
               </Question>
 
               <Question question="Has this business bank account been used during that time for the singular purpose of managing receivables and payables for your school?">
-                <RadioGroup value={answers.bankAccountSolePurpose ?? ""} onValueChange={(v) => update("bankAccountSolePurpose", v as YesNo)} className="flex gap-3" data-testid="radio-bank-sole-purpose">
+                <QuestionRadioGroup value={answers.bankAccountSolePurpose ?? ""} onValueChange={(v) => update("bankAccountSolePurpose", v as YesNo)} className="flex gap-3" data-testid="radio-bank-sole-purpose">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.bankAccountSolePurpose === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="bank-purpose-yes">
                     <RadioGroupItem value="yes" id="bank-purpose-yes" data-testid="radio-bank-purpose-yes" />
                     <span className="font-medium">Yes</span>
@@ -413,26 +427,27 @@ export default function Eligibility() {
                     <RadioGroupItem value="no" id="bank-purpose-no" data-testid="radio-bank-purpose-no" />
                     <span className="font-medium">No</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
               </Question>
 
-              <Question question="What is the current balance?">
+              <Question question="What is the current balance?" fieldId="eligibility-bank-balance">
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-base md:text-sm text-muted-foreground">$</span>
                   <input
                     type="text"
-                    inputMode="numeric"
+                    inputMode="decimal"
+                    id="eligibility-bank-balance"
                     data-testid="input-bank-balance"
                     value={answers.bankAccountBalance}
                     onChange={(e) => update("bankAccountBalance", e.target.value.replace(/[^0-9.,]/g, ""))}
                     placeholder="0.00"
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent pl-7 pr-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-9 w-full rounded-md border border-input bg-transparent pl-7 pr-3 py-2 text-base md:text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </div>
               </Question>
 
               <Question question="Do you have a business savings account?">
-                <RadioGroup value={answers.hasSavingsAccount ?? ""} onValueChange={(v) => {
+                <QuestionRadioGroup value={answers.hasSavingsAccount ?? ""} onValueChange={(v) => {
                   update("hasSavingsAccount", v as YesNo);
                   if (v !== "yes") {
                     update("savingsAccountBalance", "");
@@ -446,21 +461,22 @@ export default function Eligibility() {
                     <RadioGroupItem value="no" id="savings-no" data-testid="radio-savings-no" />
                     <span className="font-medium">No</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
               </Question>
 
               {answers.hasSavingsAccount === "yes" && (
-                <Question question="What is the balance?">
+                <Question question="What is the balance?" fieldId="eligibility-savings-balance">
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-base md:text-sm text-muted-foreground">$</span>
                     <input
                       type="text"
-                      inputMode="numeric"
-                      data-testid="input-savings-balance"
+                      inputMode="decimal"
+                      id="eligibility-savings-balance"
+                    data-testid="input-savings-balance"
                       value={answers.savingsAccountBalance}
                       onChange={(e) => update("savingsAccountBalance", e.target.value.replace(/[^0-9.,]/g, ""))}
                       placeholder="0.00"
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent pl-7 pr-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent pl-7 pr-3 py-2 text-base md:text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </div>
                 </Question>
@@ -469,7 +485,7 @@ export default function Eligibility() {
           )}
 
           <Question question="Are personal and business funds completely separate (no commingling)?">
-            <RadioGroup value={answers.noCommingling ?? ""} onValueChange={(v) => update("noCommingling", v as YesNo)} className="flex gap-3" data-testid="radio-commingling">
+            <QuestionRadioGroup value={answers.noCommingling ?? ""} onValueChange={(v) => update("noCommingling", v as YesNo)} className="flex gap-3" data-testid="radio-commingling">
               <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.noCommingling === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="commingling-yes">
                 <RadioGroupItem value="yes" id="commingling-yes" data-testid="radio-commingling-yes" />
                 <span className="font-medium">Yes</span>
@@ -478,11 +494,11 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="commingling-no" data-testid="radio-commingling-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           <Question question="Do you use a formal payroll provider (not Venmo, Zelle, Cash App, or cash)?">
-            <RadioGroup value={answers.payrollFormal ?? ""} onValueChange={(v) => update("payrollFormal", v as YesNo)} className="flex gap-3" data-testid="radio-payroll">
+            <QuestionRadioGroup value={answers.payrollFormal ?? ""} onValueChange={(v) => update("payrollFormal", v as YesNo)} className="flex gap-3" data-testid="radio-payroll">
               <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.payrollFormal === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="payroll-yes">
                 <RadioGroupItem value="yes" id="payroll-yes" data-testid="radio-payroll-yes" />
                 <span className="font-medium">Yes</span>
@@ -491,11 +507,11 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="payroll-no" data-testid="radio-payroll-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           <Question question="Do you use QuickBooks Online (or are willing to adopt it)?">
-            <RadioGroup value={answers.qbo ?? ""} onValueChange={(v) => update("qbo", v as YesNo)} className="flex gap-3" data-testid="radio-qbo">
+            <QuestionRadioGroup value={answers.qbo ?? ""} onValueChange={(v) => update("qbo", v as YesNo)} className="flex gap-3" data-testid="radio-qbo">
               <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.qbo === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="qbo-yes">
                 <RadioGroupItem value="yes" id="qbo-yes" data-testid="radio-qbo-yes" />
                 <span className="font-medium">Yes</span>
@@ -504,11 +520,11 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="qbo-no" data-testid="radio-qbo-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           <Question question="Do you have an EIN (Employer Identification Number)?">
-            <RadioGroup value={answers.hasEIN ?? ""} onValueChange={(v) => {
+            <QuestionRadioGroup value={answers.hasEIN ?? ""} onValueChange={(v) => {
               update("hasEIN", v as YesNo);
               if (v !== "yes") {
                 update("entityType", null);
@@ -522,11 +538,11 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="ein-no" data-testid="radio-ein-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
             {answers.hasEIN === "yes" && (
               <div className="mt-3">
-                <p className="text-sm text-muted-foreground mb-2">What entity type is your business registered as with the IRS (as of today)?</p>
-                <RadioGroup value={answers.entityType ?? ""} onValueChange={(v) => update("entityType", v as "llc" | "corp" | "501c3" | "dba")} className="flex flex-col gap-2" data-testid="radio-entity-type">
+                <Question question="What entity type is your business registered as with the IRS (as of today)?" labelClassName="font-normal text-muted-foreground">
+                <QuestionRadioGroup value={answers.entityType ?? ""} onValueChange={(v) => update("entityType", v as "llc" | "corp" | "501c3" | "dba")} className="flex flex-col gap-2" data-testid="radio-entity-type">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.entityType === "llc" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="entity-llc">
                     <RadioGroupItem value="llc" id="entity-llc" data-testid="radio-entity-llc" />
                     <span className="font-medium">LLC</span>
@@ -543,7 +559,8 @@ export default function Eligibility() {
                     <RadioGroupItem value="dba" id="entity-dba" data-testid="radio-entity-dba" />
                     <span className="font-medium">DBA / Sole Proprietorship</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
+                </Question>
                 {answers.entityType === "dba" && (
                   <div className="mt-3 flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg p-4" data-testid="warning-dba">
                     <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
@@ -567,7 +584,7 @@ export default function Eligibility() {
       content: (
         <div className="space-y-6">
           <Question question="Do you have signed tuition contracts for all enrolled students?">
-            <RadioGroup value={answers.tuitionContracts ?? ""} onValueChange={(v) => update("tuitionContracts", v as YesNo)} className="flex gap-3" data-testid="radio-contracts">
+            <QuestionRadioGroup value={answers.tuitionContracts ?? ""} onValueChange={(v) => update("tuitionContracts", v as YesNo)} className="flex gap-3" data-testid="radio-contracts">
               <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.tuitionContracts === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="contracts-yes">
                 <RadioGroupItem value="yes" id="contracts-yes" data-testid="radio-contracts-yes" />
                 <span className="font-medium">Yes</span>
@@ -576,11 +593,11 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="contracts-no" data-testid="radio-contracts-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           <Question question="Are all bills, rent, and utilities paid on time?">
-            <RadioGroup value={answers.billsCurrent ?? ""} onValueChange={(v) => update("billsCurrent", v as "yes" | "pastdue_now_current" | "pastdue")} className="flex flex-col gap-2" data-testid="radio-bills">
+            <QuestionRadioGroup value={answers.billsCurrent ?? ""} onValueChange={(v) => update("billsCurrent", v as "yes" | "pastdue_now_current" | "pastdue")} className="flex flex-col gap-2" data-testid="radio-bills">
               <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.billsCurrent === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="bills-yes">
                 <RadioGroupItem value="yes" id="bills-yes" data-testid="radio-bills-yes" />
                 <span className="font-medium">Yes, all current</span>
@@ -593,11 +610,11 @@ export default function Eligibility() {
                 <RadioGroupItem value="pastdue" id="bills-pastdue" data-testid="radio-bills-pastdue" />
                 <span className="font-medium">Currently past due</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           <Question question="Are your books reconciled through the last closed month?">
-            <RadioGroup value={answers.reconciliationsCurrent ?? ""} onValueChange={(v) => update("reconciliationsCurrent", v as YesNo)} className="flex gap-3" data-testid="radio-reconciliations">
+            <QuestionRadioGroup value={answers.reconciliationsCurrent ?? ""} onValueChange={(v) => update("reconciliationsCurrent", v as YesNo)} className="flex gap-3" data-testid="radio-reconciliations">
               <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.reconciliationsCurrent === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="reconciled-yes">
                 <RadioGroupItem value="yes" id="reconciled-yes" data-testid="radio-reconciled-yes" />
                 <span className="font-medium">Yes</span>
@@ -606,7 +623,7 @@ export default function Eligibility() {
                 <RadioGroupItem value="no" id="reconciled-no" data-testid="radio-reconciled-no" />
                 <span className="font-medium">No</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
         </div>
       ),
@@ -631,7 +648,7 @@ export default function Eligibility() {
       content: (
         <div className="space-y-6">
           <Question question="What is your approximate FICO credit score range?">
-            <RadioGroup value={answers.ficoRange ?? ""} onValueChange={(v) => update("ficoRange", v as "above650" | "below650")} className="flex flex-col gap-2" data-testid="radio-fico">
+            <QuestionRadioGroup value={answers.ficoRange ?? ""} onValueChange={(v) => update("ficoRange", v as "above650" | "below650")} className="flex flex-col gap-2" data-testid="radio-fico">
               <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.ficoRange === "above650" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="fico-above650">
                 <RadioGroupItem value="above650" id="fico-above650" data-testid="radio-fico-above650" />
                 <span className="font-medium">{RULES.FICO_PREFERRED}+ (Preferred)</span>
@@ -640,13 +657,13 @@ export default function Eligibility() {
                 <RadioGroupItem value="below650" id="fico-below650" data-testid="radio-fico-below650" />
                 <span className="font-medium">Below {RULES.FICO_PREFERRED}</span>
               </Label>
-            </RadioGroup>
+            </QuestionRadioGroup>
           </Question>
 
           {answers.schoolStage === "operating" && (
             <>
               <Question question="How long has your school been operating?">
-                <RadioGroup value={answers.monthsOperating ?? ""} onValueChange={(v) => update("monthsOperating", v as "less12" | "12plus")} className="flex gap-3" data-testid="radio-months">
+                <QuestionRadioGroup value={answers.monthsOperating ?? ""} onValueChange={(v) => update("monthsOperating", v as "less12" | "12plus")} className="flex gap-3" data-testid="radio-months">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.monthsOperating === "12plus" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="months-12plus">
                     <RadioGroupItem value="12plus" id="months-12plus" data-testid="radio-months-12plus" />
                     <span className="font-medium">12+ months</span>
@@ -655,11 +672,11 @@ export default function Eligibility() {
                     <RadioGroupItem value="less12" id="months-less12" data-testid="radio-months-less12" />
                     <span className="font-medium">Less than 12 months</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
               </Question>
 
               <Question question="What is your approximate annual business revenue?">
-                <RadioGroup value={answers.annualRevenue ?? ""} onValueChange={(v) => update("annualRevenue", v as "below100k" | "100kplus")} className="flex gap-3" data-testid="radio-revenue">
+                <QuestionRadioGroup value={answers.annualRevenue ?? ""} onValueChange={(v) => update("annualRevenue", v as "below100k" | "100kplus")} className="flex gap-3" data-testid="radio-revenue">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.annualRevenue === "100kplus" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="revenue-100k">
                     <RadioGroupItem value="100kplus" id="revenue-100k" data-testid="radio-revenue-100kplus" />
                     <span className="font-medium">$100K+</span>
@@ -668,11 +685,11 @@ export default function Eligibility() {
                     <RadioGroupItem value="below100k" id="revenue-below" data-testid="radio-revenue-below100k" />
                     <span className="font-medium">Below $100K</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
               </Question>
 
               <Question question="Does your board have a majority of independent members?">
-                <RadioGroup value={answers.boardIndependence ?? ""} onValueChange={(v) => update("boardIndependence", v as "yes" | "unclear" | "no")} className="flex flex-col gap-2" data-testid="radio-board">
+                <QuestionRadioGroup value={answers.boardIndependence ?? ""} onValueChange={(v) => update("boardIndependence", v as "yes" | "unclear" | "no")} className="flex flex-col gap-2" data-testid="radio-board">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardIndependence === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="board-yes">
                     <RadioGroupItem value="yes" id="board-yes" data-testid="radio-board-yes" />
                     <span className="font-medium">Yes</span>
@@ -685,13 +702,13 @@ export default function Eligibility() {
                     <RadioGroupItem value="no" id="board-no" data-testid="radio-board-no" />
                     <span className="font-medium">No</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
               </Question>
 
               {answers.entityType === "501c3" && (
                 <>
                   <Question question={`Does your board have at least ${RULES.NONPROFIT_MIN_BOARD_SIZE} independent members unrelated to the organization and staff?`}>
-                    <RadioGroup value={answers.boardSize ?? ""} onValueChange={(v) => update("boardSize", v as "4plus" | "less4")} className="flex gap-3" data-testid="radio-board-size">
+                    <QuestionRadioGroup value={answers.boardSize ?? ""} onValueChange={(v) => update("boardSize", v as "4plus" | "less4")} className="flex gap-3" data-testid="radio-board-size">
                       <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardSize === "4plus" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="board-size-4plus">
                         <RadioGroupItem value="4plus" id="board-size-4plus" data-testid="radio-board-size-4plus" />
                         <span className="font-medium">Yes, {RULES.NONPROFIT_MIN_BOARD_SIZE}+</span>
@@ -700,11 +717,11 @@ export default function Eligibility() {
                         <RadioGroupItem value="less4" id="board-size-less4" data-testid="radio-board-size-less4" />
                         <span className="font-medium">No, fewer than {RULES.NONPROFIT_MIN_BOARD_SIZE}</span>
                       </Label>
-                    </RadioGroup>
+                    </QuestionRadioGroup>
                   </Question>
 
                   <Question question="Has your board approved a resolution authorizing the school to pursue a loan for the stated amount?">
-                    <RadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution">
+                    <QuestionRadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution" aria-describedby="resolution-hint">
                       <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardResolution === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="resolution-yes">
                         <RadioGroupItem value="yes" id="resolution-yes" data-testid="radio-resolution-yes" />
                         <span className="font-medium">Yes</span>
@@ -713,8 +730,8 @@ export default function Eligibility() {
                         <RadioGroupItem value="no" id="resolution-no" data-testid="radio-resolution-no" />
                         <span className="font-medium">No</span>
                       </Label>
-                    </RadioGroup>
-                    <p className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
+                    </QuestionRadioGroup>
+                    <p id="resolution-hint" className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
                   </Question>
                 </>
               )}
@@ -724,7 +741,7 @@ export default function Eligibility() {
           {answers.schoolStage === "year0" && answers.entityType === "501c3" && (
             <>
               <Question question="Does your board have a majority of independent members?">
-                <RadioGroup value={answers.boardIndependence ?? ""} onValueChange={(v) => update("boardIndependence", v as "yes" | "unclear" | "no")} className="flex flex-col gap-2" data-testid="radio-board-y0">
+                <QuestionRadioGroup value={answers.boardIndependence ?? ""} onValueChange={(v) => update("boardIndependence", v as "yes" | "unclear" | "no")} className="flex flex-col gap-2" data-testid="radio-board-y0">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardIndependence === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="board-y0-yes">
                     <RadioGroupItem value="yes" id="board-y0-yes" data-testid="radio-board-y0-yes" />
                     <span className="font-medium">Yes</span>
@@ -737,11 +754,11 @@ export default function Eligibility() {
                     <RadioGroupItem value="no" id="board-y0-no" data-testid="radio-board-y0-no" />
                     <span className="font-medium">No</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
               </Question>
 
               <Question question={`Does your board have at least ${RULES.NONPROFIT_MIN_BOARD_SIZE} independent members unrelated to the organization and staff?`}>
-                <RadioGroup value={answers.boardSize ?? ""} onValueChange={(v) => update("boardSize", v as "4plus" | "less4")} className="flex gap-3" data-testid="radio-board-size-y0">
+                <QuestionRadioGroup value={answers.boardSize ?? ""} onValueChange={(v) => update("boardSize", v as "4plus" | "less4")} className="flex gap-3" data-testid="radio-board-size-y0">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardSize === "4plus" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="board-size-y0-4plus">
                     <RadioGroupItem value="4plus" id="board-size-y0-4plus" data-testid="radio-board-size-y0-4plus" />
                     <span className="font-medium">Yes, {RULES.NONPROFIT_MIN_BOARD_SIZE}+</span>
@@ -750,11 +767,11 @@ export default function Eligibility() {
                     <RadioGroupItem value="less4" id="board-size-y0-less4" data-testid="radio-board-size-y0-less4" />
                     <span className="font-medium">No, fewer than {RULES.NONPROFIT_MIN_BOARD_SIZE}</span>
                   </Label>
-                </RadioGroup>
+                </QuestionRadioGroup>
               </Question>
 
               <Question question="Has your board approved a resolution authorizing the school to pursue a loan for the stated amount?">
-                <RadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution-y0">
+                <QuestionRadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution-y0" aria-describedby="resolution-y0-hint">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardResolution === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="resolution-y0-yes">
                     <RadioGroupItem value="yes" id="resolution-y0-yes" data-testid="radio-resolution-y0-yes" />
                     <span className="font-medium">Yes</span>
@@ -763,8 +780,8 @@ export default function Eligibility() {
                     <RadioGroupItem value="no" id="resolution-y0-no" data-testid="radio-resolution-y0-no" />
                     <span className="font-medium">No</span>
                   </Label>
-                </RadioGroup>
-                <p className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
+                </QuestionRadioGroup>
+                <p id="resolution-y0-hint" className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
               </Question>
             </>
           )}
