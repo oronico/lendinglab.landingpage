@@ -675,7 +675,7 @@ export default function PreQual() {
                     <legend className="p-0">
                       <h2 className="text-2xl font-display font-bold text-primary">Attestations</h2>
                     </legend>
-                    <p className="text-sm text-muted-foreground mt-1">Confirm the following about your school. Check all that apply.</p>
+                    <p className="text-sm text-muted-foreground mt-1">Confirm the following about your school. Tick each one that is true today.</p>
 
                     <div className="mt-6 space-y-3">
                     {(Object.keys(CONTENT.attestationLabels) as Array<keyof typeof CONTENT.attestationLabels>).map(key => {
