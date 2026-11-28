@@ -315,7 +315,7 @@ function PreLaunchLanding() {
                       <div>
                         <Label htmlFor="pl-product" className="text-xs">Interested in</Label>
                         <Select value={productInterest} onValueChange={setProductInterest}>
-                          <SelectTrigger data-testid="select-prelaunch-product" className="h-9"><SelectValue placeholder="Select product" /></SelectTrigger>
+                          <SelectTrigger id="pl-product" data-testid="select-prelaunch-product" className="h-9"><SelectValue placeholder="Select product" /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="term_loan">Term Loan</SelectItem>
                             <SelectItem value="loc">Line of Credit</SelectItem>

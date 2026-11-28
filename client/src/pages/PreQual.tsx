@@ -450,7 +450,7 @@ export default function PreQual() {
                     <div>
                       <Label htmlFor="wl-product">Interested in</Label>
                       <Select value={waitlistProduct} onValueChange={setWaitlistProduct}>
-                        <SelectTrigger data-testid="select-waitlist-product"><SelectValue placeholder="Select product" /></SelectTrigger>
+                        <SelectTrigger id="wl-product" data-testid="select-waitlist-product"><SelectValue placeholder="Select product" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="term_loan">Term Loan</SelectItem>
                           <SelectItem value="loc">Line of Credit</SelectItem>
@@ -524,10 +524,11 @@ export default function PreQual() {
                         <Label htmlFor="state">State *</Label>
                         <div className="relative">
                           <select
+                            id="state"
                             data-testid="select-state"
                             value={form.state}
                             onChange={(e) => update("state", e.target.value)}
-                            className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-base md:text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <option value="" disabled>Select state</option>
                             {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
@@ -545,7 +546,7 @@ export default function PreQual() {
                             update("amountRequested", 0);
                           }
                         }}>
-                          <SelectTrigger data-testid="select-years"><SelectValue placeholder="Select" /></SelectTrigger>
+                          <SelectTrigger id="yearsOperating" data-testid="select-years"><SelectValue placeholder="Select" /></SelectTrigger>
                           <SelectContent>
                             {YEARS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                           </SelectContent>
@@ -557,7 +558,7 @@ export default function PreQual() {
                     <div>
                       <Label htmlFor="entityType">Legal entity type *</Label>
                       <Select value={form.entityType} onValueChange={v => update("entityType", v)}>
-                        <SelectTrigger data-testid="select-entity"><SelectValue placeholder="Select entity type" /></SelectTrigger>
+                        <SelectTrigger id="entityType" data-testid="select-entity"><SelectValue placeholder="Select entity type" /></SelectTrigger>
                         <SelectContent>
                           {ENTITY_TYPES.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}
                         </SelectContent>
@@ -588,8 +589,8 @@ export default function PreQual() {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Product type *</Label>
-                      <div className="grid gap-3 mt-2">
+                      <Label id="productType-label">Product type *</Label>
+                      <div role="radiogroup" aria-labelledby="productType-label" className="grid gap-3 mt-2">
                         {PRODUCT_OPTIONS.map(opt => {
                           const isLocDisabled = opt.value === "loc" && form.yearsOperating === "0";
                           return (
@@ -638,9 +639,9 @@ export default function PreQual() {
 
                     {form.productType && (
                       <div>
-                        <Label>Amount requested *</Label>
+                        <Label htmlFor="amountRequested">Amount requested *</Label>
                         <Select value={form.amountRequested ? String(form.amountRequested) : ""} onValueChange={v => update("amountRequested", Number(v))}>
-                          <SelectTrigger data-testid="select-amount"><SelectValue placeholder="Select amount" /></SelectTrigger>
+                          <SelectTrigger id="amountRequested" data-testid="select-amount"><SelectValue placeholder="Select amount" /></SelectTrigger>
                           <SelectContent>
                             {amounts.map(a => (
                               <SelectItem key={a} value={String(a)}>${a.toLocaleString()}</SelectItem>
@@ -653,9 +654,9 @@ export default function PreQual() {
 
                     {isTermOrYear0 && (
                       <div>
-                        <Label>Loan term *</Label>
+                        <Label htmlFor="termRequested">Loan term *</Label>
                         <Select value={String(form.termRequested)} onValueChange={v => update("termRequested", Number(v))}>
-                          <SelectTrigger data-testid="select-term"><SelectValue placeholder="Select term" /></SelectTrigger>
+                          <SelectTrigger id="termRequested" data-testid="select-term"><SelectValue placeholder="Select term" /></SelectTrigger>
                           <SelectContent>
                             {RULES.TERM_YEARS.map(y => (
                               <SelectItem key={y} value={String(y)}>{y} years</SelectItem>
@@ -746,9 +747,9 @@ export default function PreQual() {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Annual business revenue (tuition + fees) *</Label>
+                      <Label htmlFor="revenueRange">Annual business revenue (tuition + fees) *</Label>
                       <Select value={form.revenueRange} onValueChange={v => update("revenueRange", v)}>
-                        <SelectTrigger data-testid="select-revenue"><SelectValue placeholder="Select range" /></SelectTrigger>
+                        <SelectTrigger id="revenueRange" data-testid="select-revenue"><SelectValue placeholder="Select range" /></SelectTrigger>
                         <SelectContent>
                           {REVENUE_RANGES.map(r => (
                             <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -759,9 +760,9 @@ export default function PreQual() {
                     </div>
 
                     <div>
-                      <Label>Personal credit score range *</Label>
+                      <Label htmlFor="creditRange">Personal credit score range *</Label>
                       <Select value={form.creditRange} onValueChange={v => update("creditRange", v)}>
-                        <SelectTrigger data-testid="select-credit"><SelectValue placeholder="Select range" /></SelectTrigger>
+                        <SelectTrigger id="creditRange" data-testid="select-credit"><SelectValue placeholder="Select range" /></SelectTrigger>
                         <SelectContent>
                           {CREDIT_RANGES.map(c => (
                             <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
