@@ -876,7 +876,7 @@ export default function PreQual() {
                     {submitLead.isPending ? (
                       <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting...</>
                     ) : (
-                      <>Submit <ArrowRight className="ml-2 h-4 w-4" /></>
+                      <>See my result <ArrowRight className="ml-2 h-4 w-4" /></>
                     )}
                   </Button>
                 )}
