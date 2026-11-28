@@ -249,6 +249,7 @@ export default function Eligibility() {
             <div className="relative">
               <select
                 id="eligibility-state"
+                autoComplete="address-level1"
                     data-testid="select-eligibility-state"
                 value={answers.state ?? ""}
                 onChange={(e) => update("state", e.target.value || null)}
@@ -434,7 +435,7 @@ export default function Eligibility() {
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-base md:text-sm text-muted-foreground">$</span>
                   <input
                     type="text"
-                    inputMode="numeric"
+                    inputMode="decimal"
                     id="eligibility-bank-balance"
                     data-testid="input-bank-balance"
                     value={answers.bankAccountBalance}
@@ -469,7 +470,7 @@ export default function Eligibility() {
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-base md:text-sm text-muted-foreground">$</span>
                     <input
                       type="text"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       id="eligibility-savings-balance"
                     data-testid="input-savings-balance"
                       value={answers.savingsAccountBalance}
@@ -720,7 +721,7 @@ export default function Eligibility() {
                   </Question>
 
                   <Question question="Has your board approved a resolution authorizing the school to pursue a loan for the stated amount?">
-                    <QuestionRadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution">
+                    <QuestionRadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution" aria-describedby="resolution-hint">
                       <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardResolution === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="resolution-yes">
                         <RadioGroupItem value="yes" id="resolution-yes" data-testid="radio-resolution-yes" />
                         <span className="font-medium">Yes</span>
@@ -730,7 +731,7 @@ export default function Eligibility() {
                         <span className="font-medium">No</span>
                       </Label>
                     </QuestionRadioGroup>
-                    <p className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
+                    <p id="resolution-hint" className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
                   </Question>
                 </>
               )}
@@ -770,7 +771,7 @@ export default function Eligibility() {
               </Question>
 
               <Question question="Has your board approved a resolution authorizing the school to pursue a loan for the stated amount?">
-                <QuestionRadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution-y0">
+                <QuestionRadioGroup value={answers.boardResolution ?? ""} onValueChange={(v) => update("boardResolution", v as YesNo)} className="flex gap-3" data-testid="radio-board-resolution-y0" aria-describedby="resolution-y0-hint">
                   <Label className={`flex items-center gap-3 border rounded-lg px-4 py-3 cursor-pointer transition-colors ${answers.boardResolution === "yes" ? "border-secondary bg-secondary/5" : "border-border hover:bg-muted/50"}`} htmlFor="resolution-y0-yes">
                     <RadioGroupItem value="yes" id="resolution-y0-yes" data-testid="radio-resolution-y0-yes" />
                     <span className="font-medium">Yes</span>
@@ -780,7 +781,7 @@ export default function Eligibility() {
                     <span className="font-medium">No</span>
                   </Label>
                 </QuestionRadioGroup>
-                <p className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
+                <p id="resolution-y0-hint" className="text-xs text-muted-foreground mt-1">The resolution must be approved by the entire board and documented in meeting minutes.</p>
               </Question>
             </>
           )}
