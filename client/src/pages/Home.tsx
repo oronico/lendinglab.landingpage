@@ -17,6 +17,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { ArrowRight, CheckCircle2, XCircle, AlertTriangle, Loader2, Mail, TrendingUp, GraduationCap, FileText, CalendarClock, Rocket, ExternalLink } from "lucide-react";
 import { CONTENT } from "@shared/content";
 import { RULES } from "@shared/rules";
+import { WAITLIST_CLOSED_MESSAGE } from "@shared/lead-intake";
 
 function WhoThisIsFor() {
   return (
@@ -160,8 +161,8 @@ function PreLaunchLanding() {
       setSubmitted(true);
     } catch (err: any) {
       const msg = err?.message || "";
-      if (msg.includes("429")) {
-        setError("Too many submissions. Please try again later.");
+      if (msg.startsWith("403")) {
+        setError(WAITLIST_CLOSED_MESSAGE);
       } else {
         setError("Something went wrong. Please try again.");
       }

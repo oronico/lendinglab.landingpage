@@ -2,16 +2,15 @@ import type { Handler, HandlerEvent, HandlerContext } from "@netlify/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { desc, eq, or, sql, and, gte } from "drizzle-orm";
-import { leads, waitlist, insertLeadSchema, insertWaitlistSchema } from "../../shared/schema";
+import { leads, waitlist, insertLeadSchema } from "../../shared/schema";
 import * as schema from "../../shared/schema";
 import crypto from "crypto";
 import { isIP } from "net";
 import { RULES } from "../../shared/rules";
-import { APPLICATIONS_CLOSED_MESSAGE, withServerVerdict } from "../../shared/lead-intake";
+import { APPLICATIONS_CLOSED_MESSAGE, WAITLIST_CLOSED_MESSAGE, withServerVerdict } from "../../shared/lead-intake";
 
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT_MAX = 3;
-const WAITLIST_RATE_LIMIT_MAX = 50;
 
 let db: ReturnType<typeof drizzle>;
 let pool: pg.Pool;
@@ -49,15 +48,6 @@ async function checkRateLimit(database: ReturnType<typeof drizzle>, ip: string):
     .from(leads)
     .where(and(eq(leads.ipAddress, ip), gte(leads.submittedAt, windowStart)));
   return Number(recentLeads[0]?.count ?? 0) < RATE_LIMIT_MAX;
-}
-
-async function checkWaitlistRateLimit(database: ReturnType<typeof drizzle>, ip: string): Promise<boolean> {
-  if (ip === "unknown") return true;
-  const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS);
-  const recent = await database.select({ count: sql<number>`count(*)` })
-    .from(waitlist)
-    .where(gte(waitlist.createdAt, windowStart));
-  return Number(recent[0]?.count ?? 0) < WAITLIST_RATE_LIMIT_MAX;
 }
 
 function json(statusCode: number, body: unknown, headers?: Record<string, string>) {
@@ -131,21 +121,7 @@ const handler: Handler = async (event: HandlerEvent, _context: HandlerContext) =
     }
 
     if (method === "POST" && path === "/waitlist") {
-      const ip = getClientIp(event);
-      if (!(await checkWaitlistRateLimit(database, ip))) {
-        return json(429, { message: "Too many submissions. Please try again later." });
-      }
-      const body = JSON.parse(event.body || "{}");
-      const parsed = insertWaitlistSchema.safeParse(body);
-      if (!parsed.success) {
-        return json(400, { message: "Invalid data" });
-      }
-      const data = parsed.data;
-      if (data.honeypot && data.honeypot.trim() !== "") {
-        return json(200, { message: "Submitted" });
-      }
-      const [entry] = await database.insert(waitlist).values(data).returning();
-      return json(201, { id: entry.id });
+      return json(403, { message: WAITLIST_CLOSED_MESSAGE, code: "waitlist_closed" });
     }
 
     if (method === "POST" && path === "/leads") {
