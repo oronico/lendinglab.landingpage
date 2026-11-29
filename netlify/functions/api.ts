@@ -80,9 +80,7 @@ function checkAuth(event: HandlerEvent): boolean {
     return user === "admin" && pass === adminKey;
   }
 
-  const params = new URLSearchParams(event.rawQuery || "");
-  const key = params.get("key") || event.headers["x-admin-key"];
-  return key === adminKey;
+  return event.headers["x-admin-key"] === adminKey;
 }
 
 async function fireWebhook(lead: schema.Lead): Promise<void> {

@@ -30,15 +30,15 @@ export function checkAdminAuth(req: any): boolean {
   return false;
 }
 
-function checkAdminKeyParam(req: any): boolean {
-  const key = req.query.key || req.headers["x-admin-key"];
+function checkAdminKeyHeader(req: any): boolean {
+  const key = req.headers["x-admin-key"];
   const adminKey = process.env.ADMIN_KEY;
   if (!adminKey) return false;
   return key === adminKey;
 }
 
 function isAuthorized(req: any): boolean {
-  return checkAdminAuth(req) || checkAdminKeyParam(req);
+  return checkAdminAuth(req) || checkAdminKeyHeader(req);
 }
 
 export async function registerRoutes(
