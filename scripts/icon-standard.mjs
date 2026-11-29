@@ -350,6 +350,35 @@ function scanFile(file, source, ts) {
           detail: `${s.h}px${besideText ? " beside text" : ""}; use ${targetSize(s.h, besideText)}px`,
         });
     }
+    const reported = new Set(
+      findings
+        .filter((f) => f.rule === "size" && f.start === node.getStart())
+        .map((f) => f.px),
+    );
+    const anySize = new RegExp(
+      `(?:^|\\s)(?:([a-z0-9]+):)?(?:h|w|size)-(${SIZE_VALUE})(?=\\s|$)`,
+      "g",
+    );
+    for (const m of iconClass.matchAll(anySize)) {
+      const px = toPx(m[2]);
+      const allowed = besideText
+        ? UI_SIZES
+        : [...UI_SIZES, ...ILLUSTRATION_SIZES];
+      if (px == null || allowed.includes(px) || reported.has(px)) continue;
+      reported.add(px);
+      findings.push({
+        rule: "size",
+        line,
+        tag,
+        bp: m[1] && BREAKPOINTS.includes(m[1]) ? m[1] : "",
+        px,
+        want: targetSize(px, besideText),
+        besideText,
+        start: node.getStart(),
+        end: node.getEnd(),
+        detail: `${px}px in one of its class branches${besideText ? ", beside text" : ""}; use ${targetSize(px, besideText)}px`,
+      });
+    }
     if (
       besideText &&
       /(^|\s)(inline-)?flex(\s|$)/.test(parentCls) &&
@@ -414,8 +443,13 @@ function scanFile(file, source, ts) {
           ? fs * LEADING[lead]
           : Number(lead) * 4
         : base;
-      const mtKey = cascade(iconCls, "mt", bp, "0\\.5|1\\.5|0|1|2|px");
-      const mt = mtKey ? MT[mtKey] : 0;
+      const mtKey = cascade(
+        iconCls,
+        "mt",
+        bp,
+        "0\\.5|1\\.5|0|1|2|px|\\[\\d+(?:\\.\\d+)?(?:px|rem)\\]",
+      );
+      const mt = mtKey ? (MT[mtKey] ?? toPx(mtKey) ?? 0) : 0;
       const want = (lh - px) / 2;
       const key = `${px}|${lh}|${mt}`;
       if (key === lastAlignKey) continue;
