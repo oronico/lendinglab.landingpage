@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertLeadSchema, insertWaitlistSchema } from "@shared/schema";
 import { fireWebhook } from "./services/webhook";
+import { RULES } from "@shared/rules";
+import { APPLICATIONS_CLOSED_MESSAGE, withServerVerdict } from "@shared/lead-intake";
 
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT_MAX = 3;
@@ -49,6 +51,9 @@ export async function registerRoutes(
   });
 
   app.post("/api/leads", async (req, res) => {
+    if (!RULES.APPLICATIONS_OPEN) {
+      return res.status(403).json({ message: APPLICATIONS_CLOSED_MESSAGE, code: "applications_closed" });
+    }
     const ip = req.ip || req.socket.remoteAddress || "unknown";
     if (!(await checkRateLimit(ip))) {
       return res.status(429).json({ message: "Too many submissions. Please try again later." });
@@ -59,7 +64,7 @@ export async function registerRoutes(
       return res.status(400).json({ message: "Invalid submission data" });
     }
 
-    const data = parsed.data;
+    const data = withServerVerdict(parsed.data, req.body);
 
     if (data.honeypot && data.honeypot.trim() !== "") {
       return res.status(200).json({ message: "Submission received" });
