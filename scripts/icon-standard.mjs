@@ -3,7 +3,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.2";
 const UI_SIZES = [16, 20, 24];
 const ILLUSTRATION_SIZES = [32, 48];
 const LUCIDE_DEFAULT_SIZE = 24;
@@ -143,20 +143,28 @@ function makeHelpers(ts) {
 function sizesOf(h, el) {
   const cls = h.classText(el) || "";
   const out = {};
+  let height = null;
+  let width = null;
   for (const bp of BREAKPOINTS) {
-    const size = cascade(cls, "size", bp, SIZE_VALUE);
-    const hv = cascade(cls, "h", bp, SIZE_VALUE) ?? size;
-    const wv = cascade(cls, "w", bp, SIZE_VALUE) ?? size;
-    out[bp] = { h: toPx(hv), w: toPx(wv) };
+    const size = tokenAt(cls, "size", bp, SIZE_VALUE);
+    if (size != null) {
+      height = size;
+      width = size;
+    }
+    height = tokenAt(cls, "h", bp, SIZE_VALUE) ?? height;
+    width = tokenAt(cls, "w", bp, SIZE_VALUE) ?? width;
+    out[bp] = { h: toPx(height), w: toPx(width) };
   }
   const sizeProp = h.attr(el, "size");
   const propText = sizeProp?.initializer
     ? sizeProp.initializer.getText().replace(/[{}"']/g, "")
     : "";
   const propPx = /^\d+$/.test(propText) ? Number(propText) : null;
-  if (propPx != null && out[""].h == null && out[""].w == null)
-    for (const bp of BREAKPOINTS)
-      out[bp] = { h: propPx, w: propPx, prop: true };
+  if (propPx != null)
+    for (const bp of BREAKPOINTS) {
+      const s = out[bp];
+      if (s.h == null && s.w == null) out[bp] = { h: propPx, w: propPx };
+    }
   const unsetSide = propPx ?? LUCIDE_DEFAULT_SIZE;
   for (const bp of BREAKPOINTS) {
     const s = out[bp];
