@@ -2,7 +2,10 @@ import type { InsertLead } from "./schema";
 import { boardAnswersSchema, evaluatePrequal } from "./prequal-evaluation";
 
 export const APPLICATIONS_CLOSED_MESSAGE =
-  "Applications are closed right now. Join the waitlist on the home page and we will tell you when they open.";
+  "Applications are closed right now. Lending Lab now runs at www.lendinglab.org.";
+
+export const WAITLIST_CLOSED_MESSAGE =
+  "The waitlist is closed. Lending Lab now runs at www.lendinglab.org.";
 
 export function withServerVerdict(lead: InsertLead, rawBody: unknown): InsertLead {
   const board = boardAnswersSchema.safeParse(rawBody ?? {});

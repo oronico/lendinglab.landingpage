@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { InsertLead } from "../shared/schema";
 import { RULES } from "../shared/rules";
-import { APPLICATIONS_CLOSED_MESSAGE, withServerVerdict } from "../shared/lead-intake";
+import { APPLICATIONS_CLOSED_MESSAGE, WAITLIST_CLOSED_MESSAGE, withServerVerdict } from "../shared/lead-intake";
 
 function submission(overrides: Partial<InsertLead> = {}): InsertLead {
   return {
@@ -118,4 +118,23 @@ test("while applications are closed, the API stores no lead", async (t) => {
   const body = JSON.parse(response?.body ?? "{}");
   assert.equal(body.code, "applications_closed");
   assert.equal(body.message, APPLICATIONS_CLOSED_MESSAGE);
+});
+
+test("the waitlist is closed, so the API stores no sign-up", async () => {
+  process.env.DATABASE_URL ??= "postgresql://nobody@127.0.0.1:1/none";
+  const { handler } = await import("../netlify/functions/api");
+  const response = await handler(
+    {
+      httpMethod: "POST",
+      path: "/api/waitlist",
+      headers: { "x-nf-client-connection-ip": "198.51.100.7" },
+      rawQuery: "",
+      body: JSON.stringify({ email: "pat@riverside-learning.org", schoolName: "Riverside Learning" }),
+    } as any,
+    {} as any,
+  );
+  assert.equal(response?.statusCode, 403);
+  const body = JSON.parse(response?.body ?? "{}");
+  assert.equal(body.code, "waitlist_closed");
+  assert.equal(body.message, WAITLIST_CLOSED_MESSAGE);
 });

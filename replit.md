@@ -98,7 +98,7 @@ Multi-page marketing and lead generation website for Building Hope Impact Fund's
 - `GET /api/leads/:id/export` — Lead data for LoanOS import (admin)
 - `POST /api/leads/:id/claim` — Mark lead as handed off (admin/LoanOS)
 - `POST /api/leads/:id/handoff` — Update handoff status (admin)
-- `POST /api/waitlist` — Join waitlist (public, rate-limited)
+- `POST /api/waitlist` — Closed: returns 403 `waitlist_closed` and stores nothing (Lending Lab now runs at www.lendinglab.org)
 - `GET /api/waitlist` — List waitlist entries (admin)
 - `POST /api/admin/verify` — Verify admin key (admin)
 

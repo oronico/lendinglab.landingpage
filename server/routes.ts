@@ -1,14 +1,13 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertLeadSchema, insertWaitlistSchema } from "@shared/schema";
+import { insertLeadSchema } from "@shared/schema";
 import { fireWebhook } from "./services/webhook";
 import { RULES } from "@shared/rules";
-import { APPLICATIONS_CLOSED_MESSAGE, withServerVerdict } from "@shared/lead-intake";
+import { APPLICATIONS_CLOSED_MESSAGE, WAITLIST_CLOSED_MESSAGE, withServerVerdict } from "@shared/lead-intake";
 
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT_MAX = 3;
-const WAITLIST_RATE_LIMIT_MAX = 50;
 
 async function checkRateLimit(ip: string): Promise<boolean> {
   if (ip === "unknown") return true;
@@ -222,24 +221,8 @@ export async function registerRoutes(
     return res.json(lead);
   });
 
-  app.post("/api/waitlist", async (req, res) => {
-    const recentWaitlist = await storage.getRecentWaitlistCount(RATE_LIMIT_WINDOW_MS);
-    if (recentWaitlist >= WAITLIST_RATE_LIMIT_MAX) {
-      return res.status(429).json({ message: "Too many submissions. Please try again later." });
-    }
-
-    const parsed = insertWaitlistSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ message: "Invalid data" });
-    }
-
-    const data = parsed.data;
-    if (data.honeypot && data.honeypot.trim() !== "") {
-      return res.status(200).json({ message: "Submitted" });
-    }
-
-    const entry = await storage.createWaitlistEntry(data);
-    return res.status(201).json({ id: entry.id });
+  app.post("/api/waitlist", (_req, res) => {
+    return res.status(403).json({ message: WAITLIST_CLOSED_MESSAGE, code: "waitlist_closed" });
   });
 
   app.get("/api/waitlist", async (req, res) => {
