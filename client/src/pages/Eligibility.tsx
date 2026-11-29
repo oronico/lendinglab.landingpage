@@ -262,7 +262,7 @@ export default function Eligibility() {
             </div>
             {answers.state && (RULES.EXCLUDED_STATES as readonly string[]).includes(answers.state) && (
               <div className="mt-3 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg p-4" data-testid="warning-excluded-state">
-                <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
                 <p className="text-sm text-amber-800">
                   Unfortunately, the Lending Lab is not able to lend to schools in {RULES.EXCLUDED_STATES_DISPLAY[answers.state]} at this time. Lending regulations in your state make this nonprofit program cost prohibitive. We hope this changes in the future.
                 </p>
@@ -563,7 +563,7 @@ export default function Eligibility() {
                 </Question>
                 {answers.entityType === "dba" && (
                   <div className="mt-3 flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg p-4" data-testid="warning-dba">
-                    <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+                    <XCircle className="h-5 w-5 text-red-600 shrink-0" />
                     <p className="text-sm text-red-800">
                       The Lending Lab does not lend to DBAs or sole proprietorships. You must be registered as an LLC, Corporation, or 501(c)(3) to be eligible.
                     </p>
@@ -840,7 +840,7 @@ export default function Eligibility() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-2xl">
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 rounded-full border border-secondary/30 px-3 py-1 text-sm font-semibold bg-white text-secondary shadow-sm mb-4">
-              <ShieldCheck className="h-4 w-4" />
+              <ShieldCheck className="shrink-0 h-4 w-4" />
               Eligibility Check
             </div>
             <h1 className="text-3xl md:text-4xl font-display font-bold text-primary mb-3" data-testid="text-eligibility-title">
@@ -913,7 +913,7 @@ export default function Eligibility() {
 
                         <div className="bg-white/80 border border-green-200 rounded-lg p-4 mb-4" data-testid="checklist-documents">
                           <div className="flex items-center gap-2 mb-3">
-                            <FileText className="h-5 w-5 text-green-700" />
+                            <FileText className="shrink-0 h-5 w-5 text-green-700" />
                             <h3 className="font-display font-bold text-green-800 text-sm">Use this time wisely — Documents to prepare:</h3>
                           </div>
                           <ul className="space-y-1.5 text-sm text-green-700">
@@ -1041,7 +1041,7 @@ export default function Eligibility() {
                             data-testid="link-schoolstack"
                           >
                             Learn about SchoolStack.ai - coming soon
-                            <ExternalLink className="h-3.5 w-3.5" />
+                            <ExternalLink className="shrink-0 h-4 w-4" />
                           </a>
                         </div>
                       </div>

@@ -57,14 +57,14 @@ export default function OutcomeIneligible() {
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-600 hover:underline"
                     data-testid="link-schoolstack-ineligible"
                   >
-                    Learn more <ExternalLink className="w-3.5 h-3.5" />
+                    Learn more <ExternalLink className="shrink-0 w-4 h-4" />
                   </a>
                 </div>
                 <p className="text-xs text-muted-foreground">Most schools can reapply after addressing these items.</p>
               </div>
 
               <div className="flex items-center justify-center text-sm text-muted-foreground pt-2">
-                <a href={`mailto:${RULES.CONTACT.email}`} className="flex items-center gap-1 text-secondary hover:underline"><Mail className="w-4 h-4" />{RULES.CONTACT.email}</a>
+                <a href={`mailto:${RULES.CONTACT.email}`} className="flex items-center gap-1 text-secondary hover:underline"><Mail className="shrink-0 w-4 h-4" />{RULES.CONTACT.email}</a>
               </div>
             </CardContent>
           </Card>

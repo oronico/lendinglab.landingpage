@@ -32,7 +32,7 @@ function WhoThisIsFor() {
         <div className="grid md:grid-cols-2 gap-8">
           <div className="rounded-2xl border border-border/60 bg-white p-8" data-testid="card-good-fit">
             <h3 className="font-display font-bold text-primary text-lg mb-4 flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-secondary" />
+              <CheckCircle2 className="shrink-0 h-5 w-5 text-secondary" />
               Good Fit
             </h3>
             <ul className="space-y-3">
@@ -47,7 +47,7 @@ function WhoThisIsFor() {
 
           <div className="rounded-2xl border border-border/60 bg-white p-8" data-testid="card-not-fit">
             <h3 className="font-display font-bold text-primary text-lg mb-4 flex items-center gap-2">
-              <XCircle className="h-5 w-5 text-destructive" />
+              <XCircle className="shrink-0 h-5 w-5 text-destructive" />
               Not a Fit
             </h3>
             <ul className="space-y-3">
@@ -194,9 +194,9 @@ function PreLaunchLanding() {
                 className="inline-flex items-center gap-2 bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-14 px-8 text-base shadow-lg transition-transform hover:-translate-y-0.5"
                 data-testid="button-hero-lab-opens"
               >
-                <CalendarClock className="w-5 h-5" />
+                <CalendarClock className="shrink-0 w-5 h-5" />
                 Lab opens {RULES.APPLICATIONS_OPEN_DATE}
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="shrink-0 w-5 h-5" />
               </a>
             </div>
 
@@ -220,7 +220,7 @@ function PreLaunchLanding() {
         <section className="py-4 bg-primary/5 border-b border-border/40">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary border border-primary/20 text-sm font-semibold" data-testid="badge-active-fundraise">
-              <TrendingUp className="w-4 h-4" />
+              <TrendingUp className="shrink-0 w-4 h-4" />
               Cycle {RULES.CYCLE}: Active Fundraise
             </div>
           </div>
@@ -280,7 +280,7 @@ function PreLaunchLanding() {
                     className="inline-flex items-center gap-2 text-secondary font-semibold hover:underline"
                     data-testid="link-philanthropy-email"
                   >
-                    <Mail className="w-4 h-4" />
+                    <Mail className="shrink-0 w-4 h-4" />
                     Email Allison Serafin
                   </a>
                   <p className="text-xs text-muted-foreground">aserafin@bhope.org</p>
@@ -350,7 +350,7 @@ function PreLaunchLanding() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
             <div className="grid md:grid-cols-[auto_1fr_auto] gap-6 md:gap-8 items-center">
               <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center shrink-0 mx-auto md:mx-0" style={{ backgroundColor: "rgba(255, 255, 255, 0.15)" }}>
-                <TrendingUp className="w-8 h-8 md:w-10 md:h-10 text-white" />
+                <TrendingUp className="w-8 h-8 md:w-12 md:h-12 text-white" />
               </div>
               <div className="text-center md:text-left text-white space-y-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold tracking-widest uppercase">
@@ -372,7 +372,7 @@ function PreLaunchLanding() {
                 data-testid="link-budget-tool"
               >
                 Start your model
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="shrink-0 w-5 h-5" />
               </a>
             </div>
           </div>
@@ -411,7 +411,7 @@ function PreLaunchLanding() {
                   data-testid="link-schoolstack-prelaunch"
                 >
                   Learn More
-                  <ExternalLink className="w-4 h-4" />
+                  <ExternalLink className="shrink-0 w-4 h-4" />
                 </a>
               </div>
             </div>
@@ -459,7 +459,7 @@ function PreLaunchLanding() {
         <section id="documents" className="py-16 bg-white">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-2xl text-center space-y-8">
             <div className="inline-flex items-center gap-2 text-secondary font-semibold">
-              <FileText className="w-5 h-5" />
+              <FileText className="shrink-0 w-5 h-5" />
               Use this time wisely
             </div>
 
@@ -480,7 +480,7 @@ function PreLaunchLanding() {
             <div className="pt-4">
               <div className="inline-flex flex-col items-center gap-1 px-6 py-3 rounded-full bg-primary text-white font-display font-bold text-lg" data-testid="badge-launch-date">
                 <div className="flex items-center gap-2">
-                  <CalendarClock className="w-5 h-5" />
+                  <CalendarClock className="shrink-0 w-5 h-5" />
                   Applications: {RULES.APPLICATIONS_OPEN_DATE} – {RULES.APPLICATIONS_CLOSE_DATE}
                 </div>
                 <span className="text-xs font-normal text-primary-foreground/70">{RULES.APPLICATIONS_CLOSE_NOTE}</span>
@@ -566,7 +566,7 @@ export default function Home() {
                   data-testid="link-schoolstack-home"
                 >
                   Learn More
-                  <ExternalLink className="w-4 h-4" />
+                  <ExternalLink className="shrink-0 w-4 h-4" />
                 </a>
               </div>
             </div>
