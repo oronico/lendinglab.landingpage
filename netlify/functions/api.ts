@@ -5,6 +5,7 @@ import { desc, eq, or, sql, and, gte } from "drizzle-orm";
 import { leads, waitlist, insertLeadSchema, insertWaitlistSchema } from "../../shared/schema";
 import * as schema from "../../shared/schema";
 import crypto from "crypto";
+import { isIP } from "net";
 import { RULES } from "../../shared/rules";
 import { APPLICATIONS_CLOSED_MESSAGE, withServerVerdict } from "../../shared/lead-intake";
 
@@ -29,8 +30,16 @@ function getDb() {
   return db;
 }
 
-function getClientIp(event: HandlerEvent): string {
-  return event.headers["x-forwarded-for"]?.split(",")[0]?.trim() || event.headers["client-ip"] || "unknown";
+function validIp(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed && isIP(trimmed) !== 0 ? trimmed : null;
+}
+
+export function getClientIp(event: Pick<HandlerEvent, "headers">): string {
+  const fromNetlify = validIp(event.headers["x-nf-client-connection-ip"]);
+  if (fromNetlify) return fromNetlify;
+  const lastHop = event.headers["x-forwarded-for"]?.split(",").pop();
+  return validIp(lastHop) ?? "unknown";
 }
 
 async function checkRateLimit(database: ReturnType<typeof drizzle>, ip: string): Promise<boolean> {
