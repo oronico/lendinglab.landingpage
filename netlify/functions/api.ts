@@ -5,6 +5,8 @@ import { desc, eq, or, sql, and, gte } from "drizzle-orm";
 import { leads, waitlist, insertLeadSchema, insertWaitlistSchema } from "../../shared/schema";
 import * as schema from "../../shared/schema";
 import crypto from "crypto";
+import { RULES } from "../../shared/rules";
+import { APPLICATIONS_CLOSED_MESSAGE, withServerVerdict } from "../../shared/lead-intake";
 
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT_MAX = 3;
@@ -140,6 +142,9 @@ const handler: Handler = async (event: HandlerEvent, _context: HandlerContext) =
     }
 
     if (method === "POST" && path === "/leads") {
+      if (!RULES.APPLICATIONS_OPEN) {
+        return json(403, { message: APPLICATIONS_CLOSED_MESSAGE, code: "applications_closed" });
+      }
       const ip = getClientIp(event);
       if (!(await checkRateLimit(database, ip))) {
         return json(429, { message: "Too many submissions. Please try again later." });
@@ -149,7 +154,7 @@ const handler: Handler = async (event: HandlerEvent, _context: HandlerContext) =
       if (!parsed.success) {
         return json(400, { message: "Invalid submission data" });
       }
-      const data = parsed.data;
+      const data = withServerVerdict(parsed.data, body);
       if (data.honeypot && data.honeypot.trim() !== "") {
         return json(200, { message: "Submission received" });
       }
