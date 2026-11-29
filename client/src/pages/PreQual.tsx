@@ -15,6 +15,7 @@ import { ArrowRight, ArrowLeft, Loader2, CalendarClock, CheckCircle2, ChevronDow
 import { RULES } from "@shared/rules";
 import { REVENUE_RANGES, evaluatePrequal } from "@shared/prequal-evaluation";
 import { CONTENT } from "@shared/content";
+import { WAITLIST_CLOSED_MESSAGE } from "@shared/lead-intake";
 
 const US_STATES = [
   "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY",
@@ -281,8 +282,9 @@ export default function PreQual() {
         honeypot: waitlistHoneypot,
       });
       setWaitlistSubmitted(true);
-    } catch {
-      setWaitlistError("Something went wrong. Please try again.");
+    } catch (err: any) {
+      const msg = err?.message || "";
+      setWaitlistError(msg.startsWith("403") ? WAITLIST_CLOSED_MESSAGE : "Something went wrong. Please try again.");
     }
   }
 
