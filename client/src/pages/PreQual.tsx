@@ -434,7 +434,7 @@ export default function PreQual() {
 
                 {waitlistSubmitted ? (
                   <div className="flex items-center justify-center gap-2 text-emerald-700 bg-emerald-50 p-4 rounded-lg">
-                    <CheckCircle2 className="w-5 h-5" />
+                    <CheckCircle2 className="shrink-0 w-5 h-5" />
                     <span className="font-semibold">You're on the list. We'll be in touch.</span>
                   </div>
                 ) : (

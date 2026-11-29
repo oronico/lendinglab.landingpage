@@ -47,7 +47,7 @@ export default function OutcomeQualified() {
 
               <div className="bg-muted/40 p-6 rounded-lg text-left max-w-md mx-auto">
                 <h4 className="font-bold text-primary mb-3 flex items-center gap-2">
-                  <FileText className="w-5 h-5" /> Documents to prepare
+                  <FileText className="shrink-0 w-5 h-5" /> Documents to prepare
                 </h4>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li className="flex items-start gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />2026-27 pro forma (budget) with projected enrollment, revenue, and expenses</li>
@@ -73,7 +73,7 @@ export default function OutcomeQualified() {
                   className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-600 hover:underline"
                   data-testid="link-schoolstack-qualified"
                 >
-                  Learn more <ExternalLink className="w-3.5 h-3.5" />
+                  Learn more <ExternalLink className="shrink-0 w-4 h-4" />
                 </a>
               </div>
 
@@ -85,7 +85,7 @@ export default function OutcomeQualified() {
                 ) : (
                   <div className="space-y-3">
                     <div className="inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-secondary/10 text-secondary font-semibold">
-                      <CalendarClock className="w-5 h-5" />
+                      <CalendarClock className="shrink-0 w-5 h-5" />
                       Applications: {RULES.APPLICATIONS_OPEN_DATE} – {RULES.APPLICATIONS_CLOSE_DATE}
                     </div>
                     <p className="text-xs text-muted-foreground">{RULES.APPLICATIONS_CLOSE_NOTE}</p>
@@ -95,7 +95,7 @@ export default function OutcomeQualified() {
               </div>
 
               <div className="flex items-center justify-center text-sm text-muted-foreground pt-2">
-                <a href={`mailto:${RULES.CONTACT.email}`} className="flex items-center gap-1 text-secondary hover:underline"><Mail className="w-4 h-4" />{RULES.CONTACT.email}</a>
+                <a href={`mailto:${RULES.CONTACT.email}`} className="flex items-center gap-1 text-secondary hover:underline"><Mail className="shrink-0 w-4 h-4" />{RULES.CONTACT.email}</a>
               </div>
             </CardContent>
           </Card>

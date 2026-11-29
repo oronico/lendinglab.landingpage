@@ -123,6 +123,17 @@ Central configuration for loan parameters:
 
 All user-facing copy including FAQ content (pre-launch and application-stage versions).
 
+### Icons
+
+Every icon follows section G of the SchoolStack suite design system
+(`docs/design/suite-design-system.md` in SchoolStack Space): Lucide only;
+16, 20 or 24px beside text, 32 or 48px for an illustration standing alone;
+square, with `shrink-0` in a flex row; lined up with the first line of its
+text. `npm run check:icons` runs the suite's shared check
+(`scripts/icon-standard.mjs`), and `npm run build` runs it first, so a build
+with an icon that breaks the standard fails. Change the check in Space first,
+then copy it here unchanged.
+
 ## Admin Dashboard
 
 Access at `/admin` with the configured `ADMIN_KEY`. Features:
