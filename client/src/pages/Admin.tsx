@@ -84,6 +84,29 @@ function makeHeaders(key: string) {
 
 export default function Admin() {
   const { key, setKey, clearKey } = useAdminKey();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
+  async function downloadCsv() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const res = await fetch("/api/leads/export", { headers: makeHeaders(key) });
+      if (!res.ok) throw new Error(String(res.status));
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "leads.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError("The CSV did not download. Sign in again if your key changed, then try once more.");
+    } finally {
+      setExporting(false);
+    }
+  }
   const [loginInput, setLoginInput] = useState("");
   const [loginError, setLoginError] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -252,16 +275,19 @@ export default function Admin() {
             <Button variant="outline" size="sm" onClick={() => setActiveTab(activeTab === "leads" ? "waitlist" : "leads")} data-testid="button-toggle-tab">
               {activeTab === "leads" ? "Waitlist" : "Leads"}
             </Button>
-            <a href={`/api/leads/export?key=${key}`} download>
-              <Button variant="outline" size="sm" data-testid="button-export-csv">
-                <Download className="w-4 h-4 mr-1" /> CSV
-              </Button>
-            </a>
+            <Button variant="outline" size="sm" onClick={downloadCsv} disabled={exporting} data-testid="button-export-csv">
+              <Download className="w-4 h-4 mr-1" /> {exporting ? "Exporting..." : "CSV"}
+            </Button>
             <Button variant="ghost" size="sm" onClick={clearKey} data-testid="button-logout">
               <LogOut className="w-4 h-4" />
             </Button>
           </div>
         </div>
+        {exportError && (
+          <p role="alert" className="container mx-auto px-4 pb-3 text-sm text-destructive" data-testid="text-export-error">
+            {exportError}
+          </p>
+        )}
       </div>
 
       <div className="container mx-auto px-4 py-6 space-y-6">

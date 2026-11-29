@@ -61,7 +61,7 @@ Multi-page marketing and lead generation website for Building Hope Impact Fund's
 - Trust proxy enabled for correct IP detection behind reverse proxies
 - Database-backed rate limiting on POST endpoints (3 per IP per hour, survives restarts)
 - IP-based duplicate detection: IP stored with lead, repeat submissions from same IP flagged
-- Admin auth: Bearer token or Basic Auth or X-Admin-Key header or ?key= param (ADMIN_KEY env var)
+- Admin auth: Bearer token or Basic Auth or X-Admin-Key header (ADMIN_KEY env var). Never a ?key= URL parameter: a key in a URL ends up in browser history, logs and shared links.
 - Honeypot field for spam protection
 - No PII in server logs; IP stripped from export endpoints
 - Webhook HMAC-SHA256 signature (WEBHOOK_SECRET env var)
