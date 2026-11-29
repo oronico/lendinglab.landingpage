@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const VERSION = "1.0.0";
 const UI_SIZES = [16, 20, 24];
 const ILLUSTRATION_SIZES = [32, 48];
+const LUCIDE_DEFAULT_SIZE = 24;
 const BREAKPOINTS = ["", "sm", "md", "lg", "xl", "2xl"];
 const TEXT = {
   xs: [12, 16],
@@ -149,11 +150,18 @@ function sizesOf(h, el) {
     out[bp] = { h: toPx(hv), w: toPx(wv) };
   }
   const sizeProp = h.attr(el, "size");
-  if (sizeProp?.initializer) {
-    const t = sizeProp.initializer.getText().replace(/[{}"']/g, "");
-    if (/^\d+$/.test(t) && out[""].h == null)
-      for (const bp of BREAKPOINTS)
-        out[bp] = { h: Number(t), w: Number(t), prop: true };
+  const propText = sizeProp?.initializer
+    ? sizeProp.initializer.getText().replace(/[{}"']/g, "")
+    : "";
+  const propPx = /^\d+$/.test(propText) ? Number(propText) : null;
+  if (propPx != null && out[""].h == null && out[""].w == null)
+    for (const bp of BREAKPOINTS)
+      out[bp] = { h: propPx, w: propPx, prop: true };
+  const unsetSide = propPx ?? LUCIDE_DEFAULT_SIZE;
+  for (const bp of BREAKPOINTS) {
+    const s = out[bp];
+    if (s.h != null && s.w == null) s.w = unsetSide;
+    else if (s.w != null && s.h == null) s.h = unsetSide;
   }
   return out;
 }
