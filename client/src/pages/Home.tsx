@@ -304,7 +304,7 @@ function PreLaunchLanding() {
                       <span className="font-semibold text-sm">You're on the list. We'll be in touch.</span>
                     </div>
                   ) : (
-                    <div className="space-y-3">
+                    <form className="space-y-3" noValidate onSubmit={e => { e.preventDefault(); handleSubmit(); }} data-testid="form-prelaunch-waitlist">
                       <div>
                         <Label htmlFor="pl-school" className="text-xs">School name *</Label>
                         <Input id="pl-school" autoComplete="organization" data-testid="input-prelaunch-school" value={schoolName} onChange={e => setSchoolName(e.target.value)} placeholder="Your school's name" className="h-9" />
@@ -333,13 +333,13 @@ function PreLaunchLanding() {
                       <Button
                         className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-10"
                         data-testid="button-prelaunch-waitlist"
-                        onClick={handleSubmit}
+                        type="submit"
                         disabled={submitWaitlist.isPending}
                       >
                         {submitWaitlist.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                         Join Waitlist
                       </Button>
-                    </div>
+                    </form>
                   )}
                 </CardContent>
               </Card>

@@ -194,26 +194,27 @@ export default function Admin() {
             </div>
             <CardTitle className="font-display">Admin Dashboard</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="admin-key">Admin key</Label>
-              <Input
-                id="admin-key"
-                type="password"
-                autoComplete="current-password"
-                aria-invalid={loginError ? true : undefined}
-                aria-describedby={loginError ? "admin-key-error" : undefined}
-                placeholder="Enter admin key"
-                value={loginInput}
-                onChange={e => setLoginInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && handleLogin()}
-                data-testid="input-admin-key"
-              />
-              {loginError && <p id="admin-key-error" className="text-xs text-destructive mt-1">{loginError}</p>}
-            </div>
-            <Button className="w-full bg-primary" onClick={handleLogin} data-testid="button-admin-login">
-              Sign In
-            </Button>
+          <CardContent>
+            <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault(); handleLogin(); }} data-testid="form-admin-login">
+              <div className="space-y-2">
+                <Label htmlFor="admin-key">Admin key</Label>
+                <Input
+                  id="admin-key"
+                  type="password"
+                  autoComplete="current-password"
+                  aria-invalid={loginError ? true : undefined}
+                  aria-describedby={loginError ? "admin-key-error" : undefined}
+                  placeholder="Enter admin key"
+                  value={loginInput}
+                  onChange={e => setLoginInput(e.target.value)}
+                  data-testid="input-admin-key"
+                />
+                {loginError && <p id="admin-key-error" className="text-xs text-destructive mt-1">{loginError}</p>}
+              </div>
+              <Button type="submit" className="w-full bg-primary" data-testid="button-admin-login">
+                Sign In
+              </Button>
+            </form>
           </CardContent>
         </Card>
       </div>

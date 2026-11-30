@@ -310,7 +310,7 @@ export default function PreQual() {
                     <span className="font-semibold">You're on the list. We'll be in touch.</span>
                   </div>
                 ) : (
-                  <div className="space-y-4 text-left">
+                  <form className="space-y-4 text-left" noValidate onSubmit={e => { e.preventDefault(); handleWaitlistSubmit(); }} data-testid="form-waitlist">
                     <div>
                       <Label htmlFor="wl-school">School name *</Label>
                       <Input id="wl-school" autoComplete="organization" data-testid="input-waitlist-school" value={waitlistSchool} onChange={e => setWaitlistSchool(e.target.value)} placeholder="Your school's name" />
@@ -336,11 +336,11 @@ export default function PreQual() {
                       <Input id="wl-hp" value={waitlistHoneypot} onChange={e => setWaitlistHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
                     </div>
                     {waitlistError && <p role="alert" className="text-xs text-destructive">{waitlistError}</p>}
-                    <Button className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-12" data-testid="button-join-waitlist" onClick={handleWaitlistSubmit} disabled={submitWaitlist.isPending}>
+                    <Button className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-12" data-testid="button-join-waitlist" type="submit" disabled={submitWaitlist.isPending}>
                       {submitWaitlist.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                       Join Waitlist
                     </Button>
-                  </div>
+                  </form>
                 )}
               </CardContent>
             </Card>
