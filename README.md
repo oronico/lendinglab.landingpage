@@ -137,3 +137,20 @@ Access at `/admin` with the configured `ADMIN_KEY`. Features:
 
 - **General:** help@lendinglab.org
 - **Philanthropy:** aserafin@bhope.org (Allison Serafin, Building Hope Impact Fund)
+
+## Saving the leads before the database goes away
+
+`npm run export:tables` saves every table in the database as a CSV file, in a
+new folder named `lending-lab-export-<date>`. It only reads: it opens a
+read-only transaction and changes nothing.
+
+1. In Railway, open the Postgres service, then **Variables**, and copy
+   `DATABASE_PUBLIC_URL` (the plain `DATABASE_URL` only works inside Railway).
+2. In this repo, run `npm install`, then
+   `DATABASE_URL='<the URL you copied>' npm run export:tables`.
+   If it says the database needs SSL, add `-- --ssl` to the end.
+3. Check `_summary.csv` for each table's row count, then move the folder to a
+   restricted drive. The files hold names, emails and phone numbers.
+
+A cell that starts with `=`, `+`, `-` or `@` gets a leading `'` so Excel does
+not run it as a formula. Plain numbers are left alone.
