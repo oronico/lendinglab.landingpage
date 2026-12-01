@@ -552,13 +552,14 @@ export default function PreQual() {
               )}
 
               {step === 3 && (
-                <div className="space-y-6" data-testid="step-attestations">
-                  <div>
-                    <h2 className="text-2xl font-display font-bold text-primary">Attestations</h2>
-                    <p className="text-sm text-muted-foreground mt-1">Confirm the following about your school. Check all that apply.</p>
-                  </div>
+                <div data-testid="step-attestations">
+                  <fieldset className="m-0 min-w-0 border-0 p-0">
+                    <legend className="p-0">
+                      <h2 className="text-2xl font-display font-bold text-primary">Attestations</h2>
+                    </legend>
+                    <p className="text-sm text-muted-foreground mt-1">Confirm the following about your school. Tick each one that is true today.</p>
 
-                  <div className="space-y-3">
+                    <div className="mt-6 space-y-3">
                     {(Object.keys(CONTENT.attestationLabels) as Array<keyof typeof CONTENT.attestationLabels>).map(key => {
                       const fieldMap: Record<string, keyof FormData> = {
                         qbo: "attQbo",
@@ -574,7 +575,7 @@ export default function PreQual() {
                       return (
                         <label
                           key={key}
-                          className="flex items-start gap-3 p-3 rounded-lg border border-border hover:border-secondary/30 cursor-pointer transition-colors"
+                          className="flex items-start gap-3 p-3 rounded-lg border border-border has-[[role=checkbox]:enabled]:hover:border-secondary cursor-pointer transition-colors"
                           data-testid={`attestation-${key}`}
                         >
                           <Checkbox
@@ -586,12 +587,13 @@ export default function PreQual() {
                         </label>
                       );
                     })}
+                    </div>
+                  </fieldset>
 
-                    {form.entityType === "501c3" && (
-                      <>
-                        <div className="pt-2 pb-1">
-                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Nonprofit Requirements</p>
-                        </div>
+                  {form.entityType === "501c3" && (
+                    <fieldset className="m-0 min-w-0 border-0 p-0">
+                      <legend className="px-0 pt-5 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Nonprofit Requirements</legend>
+                      <div className="mt-3 space-y-3">
                         {(Object.keys(CONTENT.nonprofitAttestationLabels) as Array<keyof typeof CONTENT.nonprofitAttestationLabels>).map(key => {
                           const fieldMap: Record<string, keyof FormData> = {
                             boardIndependence: "attBoardIndependence",
@@ -601,7 +603,7 @@ export default function PreQual() {
                           return (
                             <label
                               key={key}
-                              className="flex items-start gap-3 p-3 rounded-lg border border-secondary/30 bg-secondary/5 hover:border-secondary/50 cursor-pointer transition-colors"
+                              className="flex items-start gap-3 p-3 rounded-lg border border-secondary/30 bg-secondary/5 has-[[role=checkbox]:enabled]:hover:border-secondary cursor-pointer transition-colors"
                               data-testid={`attestation-nonprofit-${key}`}
                             >
                               <Checkbox
@@ -613,9 +615,9 @@ export default function PreQual() {
                             </label>
                           );
                         })}
-                      </>
-                    )}
-                  </div>
+                      </div>
+                    </fieldset>
+                  )}
                 </div>
               )}
 
