@@ -12,8 +12,10 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowRight, ArrowLeft, Loader2, CalendarClock, CheckCircle2, ChevronDown } from "lucide-react";
-import { RULES, checkDSR } from "@shared/rules";
+import { RULES } from "@shared/rules";
+import { REVENUE_RANGES, evaluatePrequal } from "@shared/prequal-evaluation";
 import { CONTENT } from "@shared/content";
+import { WAITLIST_CLOSED_MESSAGE } from "@shared/lead-intake";
 
 const US_STATES = [
   "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY",
@@ -38,15 +40,6 @@ const PRODUCT_OPTIONS = [
   { value: "term_loan", label: "Term Loan ($10K–$50K)" },
   { value: "loc", label: "Line of Credit (up to $100K)" },
   { value: "year0", label: "Year 0 Term Loan (pre-launch)" },
-];
-
-const REVENUE_RANGES = [
-  { value: "under_50k", label: "Under $50,000", midpoint: 25000 },
-  { value: "50k_100k", label: "$50,000 – $99,999", midpoint: 75000 },
-  { value: "100k_250k", label: "$100,000 – $249,999", midpoint: 175000 },
-  { value: "250k_500k", label: "$250,000 – $499,999", midpoint: 375000 },
-  { value: "500k_plus", label: "$500,000+", midpoint: 500000 },
-  { value: "pre_revenue", label: "Pre-revenue (Year 0)", midpoint: 0 },
 ];
 
 const CREDIT_RANGES = [
@@ -123,21 +116,6 @@ const initialFormData: FormData = {
   honeypot: "",
 };
 
-function getRevenueMidpoint(range: string): number {
-  return REVENUE_RANGES.find(r => r.value === range)?.midpoint ?? 0;
-}
-
-function getCreditMidpoint(range: string): number {
-  const map: Record<string, number> = {
-    below_650: 600,
-    "650_699": 675,
-    "700_749": 725,
-    "750_plus": 775,
-    unknown: 0,
-  };
-  return map[range] ?? 0;
-}
-
 export default function PreQual() {
   const [, navigate] = useLocation();
   const [step, setStep] = useState(1);
@@ -201,120 +179,11 @@ export default function PreQual() {
     setStep(prev => Math.max(prev - 1, 1));
   }
 
-  function runEvaluation(): { status: string; hardStops: string[]; flags: string[]; riskScore: number; dsrResult: string; suggestedAmount: number | null } {
-    const hardStops: string[] = [];
-    const flags: string[] = [];
-    let riskScore = 100;
-
-    if (!form.attBankAccount) {
-      hardStops.push("No dedicated business bank account");
-      riskScore -= 30;
-    }
-    if (!form.attNoCommingling) {
-      hardStops.push("Personal and business funds are commingled");
-      riskScore -= 25;
-    }
-    if (!form.attPayroll) {
-      hardStops.push("No formal payroll system");
-      riskScore -= 20;
-    }
-    if (!form.attContracts) {
-      hardStops.push("No signed tuition contracts for all enrolled students");
-      riskScore -= 20;
-    }
-
-    const isYear0 = form.productType === "year0" || form.yearsOperating === "0";
-    const isLOC = form.productType === "loc";
-
-    if (isLOC || (!isYear0 && form.yearsOperating !== "0")) {
-      if (!form.attQbo) {
-        hardStops.push("QuickBooks Online is required for operating schools and LOC applicants");
-        riskScore -= 20;
-      }
-    }
-
-    if (form.state && (RULES.EXCLUDED_STATES as readonly string[]).includes(form.state)) {
-      hardStops.push(`The Lending Lab is not currently available in ${RULES.EXCLUDED_STATES_DISPLAY[form.state]} due to regulatory requirements`);
-    }
-
-    const creditScore = getCreditMidpoint(form.creditRange);
-    if (creditScore > 0 && creditScore < RULES.FICO_PREFERRED) {
-      flags.push("Credit score below 650. Additional review required.");
-      riskScore -= 10;
-    }
-    if (form.creditRange === "unknown") {
-      flags.push("Credit score unknown. Will be verified during underwriting.");
-      riskScore -= 5;
-    }
-
-    const revenueMidpoint = getRevenueMidpoint(form.revenueRange);
-
-    if (isLOC && revenueMidpoint < RULES.LOC_MIN_ANNUAL_REVENUE && form.revenueRange !== "pre_revenue") {
-      flags.push(`Revenue below $${(RULES.LOC_MIN_ANNUAL_REVENUE / 1000).toFixed(0)}K minimum for Line of Credit`);
-      riskScore -= 10;
-    }
-
-    if (isLOC && form.yearsOperating === "0") {
-      hardStops.push("Line of credit requires at least 12 months of operating history");
-      riskScore -= 25;
-    } else if (isLOC && form.yearsOperating === "1") {
-      flags.push(`Less than ${RULES.LOC_MIN_MONTHS_OPERATING} months operating. LOC requires 12+ months.`);
-      riskScore -= 10;
-    }
-
-    if (!form.attReconciled) {
-      flags.push("Books not reconciled through last closed month");
-      riskScore -= 5;
-    }
-    if (!form.attBillsPaid) {
-      flags.push("Past-due bills reported. Review needed.");
-      riskScore -= 5;
-    }
-    if (!form.attEnrollmentVerification) {
-      flags.push("Enrollment verification documentation not ready");
-      riskScore -= 5;
-    }
-    if (isYear0 && !form.attQbo) {
-      flags.push("Year 0: must adopt QuickBooks Online before closing");
-    }
-
-    const isNonprofit = form.entityType === "501c3";
-    if (isNonprofit) {
-      if (!form.attBoardIndependence) {
-        hardStops.push(`Nonprofits must have an independent board of at least ${RULES.NONPROFIT_MIN_BOARD_SIZE} members unrelated to the organization and staff`);
-        riskScore -= 25;
-      }
-      if (!form.attBoardResolution) {
-        hardStops.push("Nonprofits must have a board resolution approved by the full board authorizing the loan");
-        riskScore -= 20;
-      }
-    }
-
-    let dsrResult = "";
-    let suggestedAmount: number | null = null;
-
-    if (form.amountRequested > 0 && (form.productType === "term_loan" || form.productType === "year0")) {
-      const termYears = form.termRequested || 5;
-      const dsr = checkDSR(revenueMidpoint, form.amountRequested, termYears, isYear0);
-      dsrResult = `DSR: ${(dsr.dsr * 100).toFixed(1)}% (cap: ${(dsr.cap * 100).toFixed(0)}%)`;
-
-      if (!dsr.passes && revenueMidpoint > 0) {
-        const maxSafe = dsr.suggestedMax;
-        if (maxSafe < form.amountRequested) {
-          flags.push(`Debt-service ratio exceeds ${(dsr.cap * 100).toFixed(0)}% cap. Your estimated annual payment would consume ${(dsr.dsr * 100).toFixed(1)}% of revenue. Consider requesting $${maxSafe.toLocaleString()} or less.`);
-          suggestedAmount = maxSafe;
-          riskScore -= 10;
-        }
-      }
-    }
-
-    riskScore = Math.max(0, Math.min(100, riskScore));
-
-    let status = "qualified";
-    if (hardStops.length > 0) status = "ineligible";
-    else if (flags.length > 0) status = "flagged";
-
-    return { status, hardStops, flags, riskScore, dsrResult, suggestedAmount };
+  function runEvaluation() {
+    return evaluatePrequal({
+      ...form,
+      termRequested: form.termRequested || null,
+    });
   }
 
   async function handleSubmit() {
@@ -339,6 +208,8 @@ export default function PreQual() {
       attBillsPaid: form.attBillsPaid,
       attContracts: form.attContracts,
       attEnrollmentVerification: form.attEnrollmentVerification,
+      attBoardIndependence: form.attBoardIndependence,
+      attBoardResolution: form.attBoardResolution,
       revenueRange: form.revenueRange,
       creditRange: form.creditRange,
       contactName: form.contactName,
@@ -411,8 +282,9 @@ export default function PreQual() {
         honeypot: waitlistHoneypot,
       });
       setWaitlistSubmitted(true);
-    } catch {
-      setWaitlistError("Something went wrong. Please try again.");
+    } catch (err: any) {
+      const msg = err?.message || "";
+      setWaitlistError(msg.startsWith("403") ? WAITLIST_CLOSED_MESSAGE : "Something went wrong. Please try again.");
     }
   }
 
@@ -434,23 +306,23 @@ export default function PreQual() {
 
                 {waitlistSubmitted ? (
                   <div className="flex items-center justify-center gap-2 text-emerald-700 bg-emerald-50 p-4 rounded-lg">
-                    <CheckCircle2 className="w-5 h-5" />
+                    <CheckCircle2 className="shrink-0 w-5 h-5" />
                     <span className="font-semibold">You're on the list. We'll be in touch.</span>
                   </div>
                 ) : (
-                  <div className="space-y-4 text-left">
+                  <form className="space-y-4 text-left" noValidate onSubmit={e => { e.preventDefault(); handleWaitlistSubmit(); }} data-testid="form-waitlist">
                     <div>
                       <Label htmlFor="wl-school">School name *</Label>
-                      <Input id="wl-school" data-testid="input-waitlist-school" value={waitlistSchool} onChange={e => setWaitlistSchool(e.target.value)} placeholder="Your school's name" />
+                      <Input id="wl-school" autoComplete="organization" data-testid="input-waitlist-school" value={waitlistSchool} onChange={e => setWaitlistSchool(e.target.value)} placeholder="Your school's name" />
                     </div>
                     <div>
                       <Label htmlFor="wl-email">Email *</Label>
-                      <Input id="wl-email" data-testid="input-waitlist-email" type="email" value={waitlistEmail} onChange={e => setWaitlistEmail(e.target.value)} placeholder="you@school.org" />
+                      <Input id="wl-email" data-testid="input-waitlist-email" type="email" autoComplete="email" value={waitlistEmail} onChange={e => setWaitlistEmail(e.target.value)} placeholder="you@school.org" />
                     </div>
                     <div>
                       <Label htmlFor="wl-product">Interested in</Label>
                       <Select value={waitlistProduct} onValueChange={setWaitlistProduct}>
-                        <SelectTrigger data-testid="select-waitlist-product"><SelectValue placeholder="Select product" /></SelectTrigger>
+                        <SelectTrigger id="wl-product" data-testid="select-waitlist-product"><SelectValue placeholder="Select product" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="term_loan">Term Loan</SelectItem>
                           <SelectItem value="loc">Line of Credit</SelectItem>
@@ -463,12 +335,12 @@ export default function PreQual() {
                       <Label htmlFor="wl-hp">Leave blank</Label>
                       <Input id="wl-hp" value={waitlistHoneypot} onChange={e => setWaitlistHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
                     </div>
-                    {waitlistError && <p className="text-xs text-destructive">{waitlistError}</p>}
-                    <Button className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-12" data-testid="button-join-waitlist" onClick={handleWaitlistSubmit} disabled={submitWaitlist.isPending}>
+                    {waitlistError && <p role="alert" className="text-xs text-destructive">{waitlistError}</p>}
+                    <Button className="w-full bg-secondary hover:bg-secondary/90 text-white font-bold rounded-full h-12" data-testid="button-join-waitlist" type="submit" disabled={submitWaitlist.isPending}>
                       {submitWaitlist.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                       Join Waitlist
                     </Button>
-                  </div>
+                  </form>
                 )}
               </CardContent>
             </Card>
@@ -511,12 +383,15 @@ export default function PreQual() {
                       <Label htmlFor="schoolName">School name *</Label>
                       <Input
                         id="schoolName"
+                        aria-invalid={errors.schoolName ? true : undefined}
+                        aria-describedby={errors.schoolName ? "schoolName-error" : undefined}
+                        autoComplete="organization"
                         data-testid="input-school-name"
                         value={form.schoolName}
                         onChange={e => update("schoolName", e.target.value)}
                         placeholder="Your school's legal name"
                       />
-                      {errors.schoolName && <p className="text-xs text-destructive mt-1">{errors.schoolName}</p>}
+                      {errors.schoolName && <p id="schoolName-error" className="text-xs text-destructive mt-1">{errors.schoolName}</p>}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -524,17 +399,21 @@ export default function PreQual() {
                         <Label htmlFor="state">State *</Label>
                         <div className="relative">
                           <select
+                            id="state"
+                            aria-invalid={errors.state ? true : undefined}
+                            aria-describedby={errors.state ? "state-error" : undefined}
+                            autoComplete="address-level1"
                             data-testid="select-state"
                             value={form.state}
                             onChange={(e) => update("state", e.target.value)}
-                            className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex h-9 w-full appearance-none items-center rounded-md border border-input bg-transparent px-3 py-2 pr-8 text-base md:text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <option value="" disabled>Select state</option>
                             {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
                           </select>
                           <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
                         </div>
-                        {errors.state && <p className="text-xs text-destructive mt-1">{errors.state}</p>}
+                        {errors.state && <p id="state-error" className="text-xs text-destructive mt-1">{errors.state}</p>}
                       </div>
                       <div>
                         <Label htmlFor="yearsOperating">Years operating *</Label>
@@ -545,30 +424,32 @@ export default function PreQual() {
                             update("amountRequested", 0);
                           }
                         }}>
-                          <SelectTrigger data-testid="select-years"><SelectValue placeholder="Select" /></SelectTrigger>
+                          <SelectTrigger id="yearsOperating" aria-invalid={errors.yearsOperating ? true : undefined} aria-describedby={errors.yearsOperating ? "yearsOperating-error" : undefined} data-testid="select-years"><SelectValue placeholder="Select" /></SelectTrigger>
                           <SelectContent>
                             {YEARS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                           </SelectContent>
                         </Select>
-                        {errors.yearsOperating && <p className="text-xs text-destructive mt-1">{errors.yearsOperating}</p>}
+                        {errors.yearsOperating && <p id="yearsOperating-error" className="text-xs text-destructive mt-1">{errors.yearsOperating}</p>}
                       </div>
                     </div>
 
                     <div>
                       <Label htmlFor="entityType">Legal entity type *</Label>
                       <Select value={form.entityType} onValueChange={v => update("entityType", v)}>
-                        <SelectTrigger data-testid="select-entity"><SelectValue placeholder="Select entity type" /></SelectTrigger>
+                        <SelectTrigger id="entityType" aria-invalid={errors.entityType ? true : undefined} aria-describedby={errors.entityType ? "entityType-error" : undefined} data-testid="select-entity"><SelectValue placeholder="Select entity type" /></SelectTrigger>
                         <SelectContent>
                           {ENTITY_TYPES.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}
                         </SelectContent>
                       </Select>
-                      {errors.entityType && <p className="text-xs text-destructive mt-1">{errors.entityType}</p>}
+                      {errors.entityType && <p id="entityType-error" className="text-xs text-destructive mt-1">{errors.entityType}</p>}
                     </div>
 
                     <div>
                       <Label htmlFor="website">Website (optional)</Label>
                       <Input
                         id="website"
+                        type="url"
+                        autoComplete="url"
                         data-testid="input-website"
                         value={form.website}
                         onChange={e => update("website", e.target.value)}
@@ -588,8 +469,8 @@ export default function PreQual() {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Product type *</Label>
-                      <div className="grid gap-3 mt-2">
+                      <Label id="productType-label">Product type *</Label>
+                      <div role="radiogroup" aria-labelledby="productType-label" aria-invalid={errors.productType ? true : undefined} aria-describedby={errors.productType ? "productType-error" : undefined} className="grid gap-3 mt-2">
                         {PRODUCT_OPTIONS.map(opt => {
                           const isLocDisabled = opt.value === "loc" && form.yearsOperating === "0";
                           return (
@@ -610,6 +491,7 @@ export default function PreQual() {
                               value={opt.value}
                               checked={form.productType === opt.value}
                               disabled={isLocDisabled}
+                              aria-describedby={isLocDisabled ? `${opt.value}-requirement` : undefined}
                               onChange={() => {
                                 if (!isLocDisabled) {
                                   update("productType", opt.value);
@@ -626,43 +508,43 @@ export default function PreQual() {
                             <div className="flex flex-col">
                               <span className="font-medium text-sm">{opt.label}</span>
                               {isLocDisabled && (
-                                <span className="text-xs text-muted-foreground">Requires 12+ months operating history</span>
+                                <span id={`${opt.value}-requirement`} className="text-xs text-muted-foreground">Requires 12+ months operating history</span>
                               )}
                             </div>
                           </label>
                           );
                         })}
                       </div>
-                      {errors.productType && <p className="text-xs text-destructive mt-1">{errors.productType}</p>}
+                      {errors.productType && <p id="productType-error" className="text-xs text-destructive mt-1">{errors.productType}</p>}
                     </div>
 
                     {form.productType && (
                       <div>
-                        <Label>Amount requested *</Label>
+                        <Label htmlFor="amountRequested">Amount requested *</Label>
                         <Select value={form.amountRequested ? String(form.amountRequested) : ""} onValueChange={v => update("amountRequested", Number(v))}>
-                          <SelectTrigger data-testid="select-amount"><SelectValue placeholder="Select amount" /></SelectTrigger>
+                          <SelectTrigger id="amountRequested" aria-invalid={errors.amountRequested ? true : undefined} aria-describedby={errors.amountRequested ? "amountRequested-error" : undefined} data-testid="select-amount"><SelectValue placeholder="Select amount" /></SelectTrigger>
                           <SelectContent>
                             {amounts.map(a => (
                               <SelectItem key={a} value={String(a)}>${a.toLocaleString()}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
-                        {errors.amountRequested && <p className="text-xs text-destructive mt-1">{errors.amountRequested}</p>}
+                        {errors.amountRequested && <p id="amountRequested-error" className="text-xs text-destructive mt-1">{errors.amountRequested}</p>}
                       </div>
                     )}
 
                     {isTermOrYear0 && (
                       <div>
-                        <Label>Loan term *</Label>
+                        <Label htmlFor="termRequested">Loan term *</Label>
                         <Select value={String(form.termRequested)} onValueChange={v => update("termRequested", Number(v))}>
-                          <SelectTrigger data-testid="select-term"><SelectValue placeholder="Select term" /></SelectTrigger>
+                          <SelectTrigger id="termRequested" aria-invalid={errors.termRequested ? true : undefined} aria-describedby={errors.termRequested ? "termRequested-error" : undefined} data-testid="select-term"><SelectValue placeholder="Select term" /></SelectTrigger>
                           <SelectContent>
                             {RULES.TERM_YEARS.map(y => (
                               <SelectItem key={y} value={String(y)}>{y} years</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
-                        {errors.termRequested && <p className="text-xs text-destructive mt-1">{errors.termRequested}</p>}
+                        {errors.termRequested && <p id="termRequested-error" className="text-xs text-destructive mt-1">{errors.termRequested}</p>}
                       </div>
                     )}
                   </div>
@@ -748,30 +630,30 @@ export default function PreQual() {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Annual business revenue (tuition + fees) *</Label>
+                      <Label htmlFor="revenueRange">Annual business revenue (tuition + fees) *</Label>
                       <Select value={form.revenueRange} onValueChange={v => update("revenueRange", v)}>
-                        <SelectTrigger data-testid="select-revenue"><SelectValue placeholder="Select range" /></SelectTrigger>
+                        <SelectTrigger id="revenueRange" aria-invalid={errors.revenueRange ? true : undefined} aria-describedby={errors.revenueRange ? "revenueRange-error" : undefined} data-testid="select-revenue"><SelectValue placeholder="Select range" /></SelectTrigger>
                         <SelectContent>
                           {REVENUE_RANGES.map(r => (
                             <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      {errors.revenueRange && <p className="text-xs text-destructive mt-1">{errors.revenueRange}</p>}
+                      {errors.revenueRange && <p id="revenueRange-error" className="text-xs text-destructive mt-1">{errors.revenueRange}</p>}
                     </div>
 
                     <div>
-                      <Label>Personal credit score range *</Label>
+                      <Label htmlFor="creditRange">Personal credit score range *</Label>
                       <Select value={form.creditRange} onValueChange={v => update("creditRange", v)}>
-                        <SelectTrigger data-testid="select-credit"><SelectValue placeholder="Select range" /></SelectTrigger>
+                        <SelectTrigger id="creditRange" aria-invalid={errors.creditRange ? true : undefined} aria-describedby={errors.creditRange ? "creditRange-hint creditRange-error" : "creditRange-hint"} data-testid="select-credit"><SelectValue placeholder="Select range" /></SelectTrigger>
                         <SelectContent>
                           {CREDIT_RANGES.map(c => (
                             <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground mt-1">We do NOT pull your credit or collect your SSN.</p>
-                      {errors.creditRange && <p className="text-xs text-destructive mt-1">{errors.creditRange}</p>}
+                      <p id="creditRange-hint" className="text-xs text-muted-foreground mt-1">We do NOT pull your credit or collect your SSN.</p>
+                      {errors.creditRange && <p id="creditRange-error" className="text-xs text-destructive mt-1">{errors.creditRange}</p>}
                     </div>
                   </div>
                 </div>
@@ -789,18 +671,22 @@ export default function PreQual() {
                       <Label htmlFor="contactName">Full name *</Label>
                       <Input
                         id="contactName"
+                        aria-invalid={errors.contactName ? true : undefined}
+                        aria-describedby={errors.contactName ? "contactName-error" : undefined}
+                        autoComplete="name"
                         data-testid="input-contact-name"
                         value={form.contactName}
                         onChange={e => update("contactName", e.target.value)}
                         placeholder="First and last name"
                       />
-                      {errors.contactName && <p className="text-xs text-destructive mt-1">{errors.contactName}</p>}
+                      {errors.contactName && <p id="contactName-error" className="text-xs text-destructive mt-1">{errors.contactName}</p>}
                     </div>
 
                     <div>
                       <Label htmlFor="contactRole">Role (optional)</Label>
                       <Input
                         id="contactRole"
+                        autoComplete="organization-title"
                         data-testid="input-contact-role"
                         value={form.contactRole}
                         onChange={e => update("contactRole", e.target.value)}
@@ -812,26 +698,32 @@ export default function PreQual() {
                       <Label htmlFor="contactEmail">Email *</Label>
                       <Input
                         id="contactEmail"
+                        aria-invalid={errors.contactEmail ? true : undefined}
+                        aria-describedby={errors.contactEmail ? "contactEmail-error" : undefined}
                         data-testid="input-contact-email"
                         type="email"
+                        autoComplete="email"
                         value={form.contactEmail}
                         onChange={e => update("contactEmail", e.target.value)}
                         placeholder="you@yourschool.com"
                       />
-                      {errors.contactEmail && <p className="text-xs text-destructive mt-1">{errors.contactEmail}</p>}
+                      {errors.contactEmail && <p id="contactEmail-error" className="text-xs text-destructive mt-1">{errors.contactEmail}</p>}
                     </div>
 
                     <div>
                       <Label htmlFor="contactPhone">Phone *</Label>
                       <Input
                         id="contactPhone"
+                        aria-invalid={errors.contactPhone ? true : undefined}
+                        aria-describedby={errors.contactPhone ? "contactPhone-error" : undefined}
                         data-testid="input-contact-phone"
                         type="tel"
+                        autoComplete="tel"
                         value={form.contactPhone}
                         onChange={e => update("contactPhone", e.target.value)}
                         placeholder="(555) 123-4567"
                       />
-                      {errors.contactPhone && <p className="text-xs text-destructive mt-1">{errors.contactPhone}</p>}
+                      {errors.contactPhone && <p id="contactPhone-error" className="text-xs text-destructive mt-1">{errors.contactPhone}</p>}
                     </div>
 
                     <div className="sr-only" aria-hidden="true">
@@ -878,7 +770,7 @@ export default function PreQual() {
                     {submitLead.isPending ? (
                       <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting...</>
                     ) : (
-                      <>Submit <ArrowRight className="ml-2 h-4 w-4" /></>
+                      <>See my result <ArrowRight className="ml-2 h-4 w-4" /></>
                     )}
                   </Button>
                 )}

@@ -2,13 +2,15 @@ import type { Handler, HandlerEvent, HandlerContext } from "@netlify/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { desc, eq, or, sql, and, gte } from "drizzle-orm";
-import { leads, waitlist, insertLeadSchema, insertWaitlistSchema } from "../../shared/schema";
+import { leads, waitlist, insertLeadSchema } from "../../shared/schema";
 import * as schema from "../../shared/schema";
 import crypto from "crypto";
+import { isIP } from "net";
+import { RULES } from "../../shared/rules";
+import { APPLICATIONS_CLOSED_MESSAGE, WAITLIST_CLOSED_MESSAGE, withServerVerdict } from "../../shared/lead-intake";
 
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT_MAX = 3;
-const WAITLIST_RATE_LIMIT_MAX = 50;
 
 let db: ReturnType<typeof drizzle>;
 let pool: pg.Pool;
@@ -27,8 +29,16 @@ function getDb() {
   return db;
 }
 
-function getClientIp(event: HandlerEvent): string {
-  return event.headers["x-forwarded-for"]?.split(",")[0]?.trim() || event.headers["client-ip"] || "unknown";
+function validIp(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed && isIP(trimmed) !== 0 ? trimmed : null;
+}
+
+export function getClientIp(event: Pick<HandlerEvent, "headers">): string {
+  const fromNetlify = validIp(event.headers["x-nf-client-connection-ip"]);
+  if (fromNetlify) return fromNetlify;
+  const lastHop = event.headers["x-forwarded-for"]?.split(",").pop();
+  return validIp(lastHop) ?? "unknown";
 }
 
 async function checkRateLimit(database: ReturnType<typeof drizzle>, ip: string): Promise<boolean> {
@@ -38,15 +48,6 @@ async function checkRateLimit(database: ReturnType<typeof drizzle>, ip: string):
     .from(leads)
     .where(and(eq(leads.ipAddress, ip), gte(leads.submittedAt, windowStart)));
   return Number(recentLeads[0]?.count ?? 0) < RATE_LIMIT_MAX;
-}
-
-async function checkWaitlistRateLimit(database: ReturnType<typeof drizzle>, ip: string): Promise<boolean> {
-  if (ip === "unknown") return true;
-  const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS);
-  const recent = await database.select({ count: sql<number>`count(*)` })
-    .from(waitlist)
-    .where(gte(waitlist.createdAt, windowStart));
-  return Number(recent[0]?.count ?? 0) < WAITLIST_RATE_LIMIT_MAX;
 }
 
 function json(statusCode: number, body: unknown, headers?: Record<string, string>) {
@@ -69,9 +70,7 @@ function checkAuth(event: HandlerEvent): boolean {
     return user === "admin" && pass === adminKey;
   }
 
-  const params = new URLSearchParams(event.rawQuery || "");
-  const key = params.get("key") || event.headers["x-admin-key"];
-  return key === adminKey;
+  return event.headers["x-admin-key"] === adminKey;
 }
 
 async function fireWebhook(lead: schema.Lead): Promise<void> {
@@ -122,24 +121,13 @@ const handler: Handler = async (event: HandlerEvent, _context: HandlerContext) =
     }
 
     if (method === "POST" && path === "/waitlist") {
-      const ip = getClientIp(event);
-      if (!(await checkWaitlistRateLimit(database, ip))) {
-        return json(429, { message: "Too many submissions. Please try again later." });
-      }
-      const body = JSON.parse(event.body || "{}");
-      const parsed = insertWaitlistSchema.safeParse(body);
-      if (!parsed.success) {
-        return json(400, { message: "Invalid data" });
-      }
-      const data = parsed.data;
-      if (data.honeypot && data.honeypot.trim() !== "") {
-        return json(200, { message: "Submitted" });
-      }
-      const [entry] = await database.insert(waitlist).values(data).returning();
-      return json(201, { id: entry.id });
+      return json(403, { message: WAITLIST_CLOSED_MESSAGE, code: "waitlist_closed" });
     }
 
     if (method === "POST" && path === "/leads") {
+      if (!RULES.APPLICATIONS_OPEN) {
+        return json(403, { message: APPLICATIONS_CLOSED_MESSAGE, code: "applications_closed" });
+      }
       const ip = getClientIp(event);
       if (!(await checkRateLimit(database, ip))) {
         return json(429, { message: "Too many submissions. Please try again later." });
@@ -149,7 +137,7 @@ const handler: Handler = async (event: HandlerEvent, _context: HandlerContext) =
       if (!parsed.success) {
         return json(400, { message: "Invalid submission data" });
       }
-      const data = parsed.data;
+      const data = withServerVerdict(parsed.data, body);
       if (data.honeypot && data.honeypot.trim() !== "") {
         return json(200, { message: "Submission received" });
       }

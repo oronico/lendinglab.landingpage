@@ -6,9 +6,11 @@
   "scripts": {
     "dev:client": "vite dev --port 5000",
     "dev": "NODE_ENV=development tsx server/index.ts",
-    "build": "tsx script/build.ts",
+    "check:icons": "node scripts/icon-standard.mjs . client/src",
+    "build": "npm run check:icons && tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
+    "test": "node --import tsx --test tests/*.test.ts",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -83,6 +84,29 @@ function makeHeaders(key: string) {
 
 export default function Admin() {
   const { key, setKey, clearKey } = useAdminKey();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
+  async function downloadCsv() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const res = await fetch("/api/leads/export", { headers: makeHeaders(key) });
+      if (!res.ok) throw new Error(String(res.status));
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "leads.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError("The CSV did not download. Sign in again if your key changed, then try once more.");
+    } finally {
+      setExporting(false);
+    }
+  }
   const [loginInput, setLoginInput] = useState("");
   const [loginError, setLoginError] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -170,21 +194,27 @@ export default function Admin() {
             </div>
             <CardTitle className="font-display">Admin Dashboard</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Input
-                type="password"
-                placeholder="Enter admin key"
-                value={loginInput}
-                onChange={e => setLoginInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && handleLogin()}
-                data-testid="input-admin-key"
-              />
-              {loginError && <p className="text-xs text-destructive mt-1">{loginError}</p>}
-            </div>
-            <Button className="w-full bg-primary" onClick={handleLogin} data-testid="button-admin-login">
-              Sign In
-            </Button>
+          <CardContent>
+            <form className="space-y-4" noValidate onSubmit={e => { e.preventDefault(); handleLogin(); }} data-testid="form-admin-login">
+              <div className="space-y-2">
+                <Label htmlFor="admin-key">Admin key</Label>
+                <Input
+                  id="admin-key"
+                  type="password"
+                  autoComplete="current-password"
+                  aria-invalid={loginError ? true : undefined}
+                  aria-describedby={loginError ? "admin-key-error" : undefined}
+                  placeholder="Enter admin key"
+                  value={loginInput}
+                  onChange={e => setLoginInput(e.target.value)}
+                  data-testid="input-admin-key"
+                />
+                {loginError && <p id="admin-key-error" className="text-xs text-destructive mt-1">{loginError}</p>}
+              </div>
+              <Button type="submit" className="w-full bg-primary" data-testid="button-admin-login">
+                Sign In
+              </Button>
+            </form>
           </CardContent>
         </Card>
       </div>
@@ -231,7 +261,7 @@ export default function Admin() {
 
   const SortIcon = ({ field }: { field: typeof sortField }) => {
     if (sortField !== field) return null;
-    return sortDir === "desc" ? <ChevronDown className="w-3 h-3 inline ml-1" /> : <ChevronUp className="w-3 h-3 inline ml-1" />;
+    return sortDir === "desc" ? <ChevronDown className="w-4 h-4 inline ml-1" /> : <ChevronUp className="w-4 h-4 inline ml-1" />;
   };
 
   return (
@@ -239,23 +269,26 @@ export default function Admin() {
       <div className="border-b bg-white sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <BarChart3 className="w-5 h-5 text-primary" />
+            <BarChart3 className="shrink-0 w-5 h-5 text-primary" />
             <h1 className="font-display font-bold text-lg text-primary">Lending Lab Admin</h1>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setActiveTab(activeTab === "leads" ? "waitlist" : "leads")} data-testid="button-toggle-tab">
               {activeTab === "leads" ? "Waitlist" : "Leads"}
             </Button>
-            <a href={`/api/leads/export?key=${key}`} download>
-              <Button variant="outline" size="sm" data-testid="button-export-csv">
-                <Download className="w-4 h-4 mr-1" /> CSV
-              </Button>
-            </a>
+            <Button variant="outline" size="sm" onClick={downloadCsv} disabled={exporting} data-testid="button-export-csv">
+              <Download className="w-4 h-4 mr-1" /> {exporting ? "Exporting..." : "CSV"}
+            </Button>
             <Button variant="ghost" size="sm" onClick={clearKey} data-testid="button-logout">
               <LogOut className="w-4 h-4" />
             </Button>
           </div>
         </div>
+        {exportError && (
+          <p role="alert" className="container mx-auto px-4 pb-3 text-sm text-destructive" data-testid="text-export-error">
+            {exportError}
+          </p>
+        )}
       </div>
 
       <div className="container mx-auto px-4 py-6 space-y-6">
@@ -326,7 +359,7 @@ export default function Admin() {
                         <td className="p-3" onClick={e => e.stopPropagation()}>
                           {lead.handoffStatus === "pending" && (lead.status === "qualified" || lead.status === "flagged") && (
                             <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => claimMutation.mutate(lead.id)} disabled={claimMutation.isPending} data-testid={`button-handoff-${lead.id}`}>
-                              <ArrowRightLeft className="w-3 h-3 mr-1" /> Hand Off
+                              <ArrowRightLeft className="w-4 h-4 mr-1" /> Hand Off
                             </Button>
                           )}
                         </td>
@@ -456,7 +489,7 @@ export default function Admin() {
                     ["Enrollment Verification", selectedLead.attEnrollmentVerification],
                   ].map(([label, val]) => (
                     <div key={label as string} className="flex items-center gap-1">
-                      {val ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <XCircle className="w-3 h-3 text-red-400" />}
+                      {val ? <CheckCircle2 className="shrink-0 w-4 h-4 text-emerald-600" /> : <XCircle className="shrink-0 w-4 h-4 text-red-400" />}
                       <span>{label as string}</span>
                     </div>
                   ))}
@@ -468,7 +501,7 @@ export default function Admin() {
                   <h4 className="font-bold text-sm mb-2 text-amber-700">Flags</h4>
                   <ul className="space-y-1 text-sm text-amber-700">
                     {selectedLead.flags.map((f, i) => (
-                      <li key={i} className="flex items-start gap-1"><AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />{f}</li>
+                      <li key={i} className="flex items-start gap-1"><AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />{f}</li>
                     ))}
                   </ul>
                 </div>
@@ -479,7 +512,7 @@ export default function Admin() {
                   <h4 className="font-bold text-sm mb-2 text-red-700">Hard Stops</h4>
                   <ul className="space-y-1 text-sm text-red-700">
                     {selectedLead.hardStops.map((h, i) => (
-                      <li key={i} className="flex items-start gap-1"><XCircle className="w-3 h-3 shrink-0 mt-0.5" />{h}</li>
+                      <li key={i} className="flex items-start gap-1"><XCircle className="w-4 h-4 shrink-0 mt-0.5" />{h}</li>
                     ))}
                   </ul>
                 </div>
@@ -493,7 +526,7 @@ export default function Admin() {
                 )}
                 {selectedLead.claimedAt && (
                   <p className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> Handed off {new Date(selectedLead.claimedAt).toLocaleDateString()} by {selectedLead.claimedBy}
+                    <Clock className="shrink-0 w-4 h-4" /> Handed off {new Date(selectedLead.claimedAt).toLocaleDateString()} by {selectedLead.claimedBy}
                   </p>
                 )}
               </div>

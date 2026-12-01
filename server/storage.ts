@@ -1,4 +1,4 @@
-import { type Lead, type InsertLead, leads, type WaitlistEntry, type InsertWaitlistEntry, waitlist } from "@shared/schema";
+import { type Lead, type InsertLead, leads, type WaitlistEntry, waitlist } from "@shared/schema";
 import { db } from "./db";
 import { desc, eq, or, sql, and } from "drizzle-orm";
 
@@ -14,7 +14,6 @@ export interface IStorage {
   getLeadStats(): Promise<{ total: number; qualified: number; flagged: number; ineligible: number; handedOff: number; waitlisted: number }>;
   getRecentSubmissionCount(ip: string, windowMs: number): Promise<number>;
 
-  createWaitlistEntry(entry: InsertWaitlistEntry): Promise<WaitlistEntry>;
   getWaitlistEntries(): Promise<WaitlistEntry[]>;
   getWaitlistCount(): Promise<number>;
 }
@@ -82,11 +81,6 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async createWaitlistEntry(entry: InsertWaitlistEntry): Promise<WaitlistEntry> {
-    const [result] = await db.insert(waitlist).values(entry).returning();
-    return result;
-  }
-
   async getWaitlistEntries(): Promise<WaitlistEntry[]> {
     return db.select().from(waitlist).orderBy(desc(waitlist.createdAt));
   }
@@ -101,14 +95,6 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select({ count: sql<number>`count(*)` })
       .from(leads)
       .where(and(eq(leads.ipAddress, ip), sql`${leads.submittedAt} >= ${windowStart}`));
-    return Number(result[0]?.count ?? 0);
-  }
-
-  async getRecentWaitlistCount(windowMs: number): Promise<number> {
-    const windowStart = new Date(Date.now() - windowMs);
-    const result = await db.select({ count: sql<number>`count(*)` })
-      .from(waitlist)
-      .where(sql`${waitlist.createdAt} >= ${windowStart}`);
     return Number(result[0]?.count ?? 0);
   }
 }
